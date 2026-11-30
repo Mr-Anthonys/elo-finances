@@ -1,6 +1,6 @@
 # Status da implementação — Elo
 
-> Atualizado em 26/11/2026. Hospedagem: **Cloudflare** (decisão do usuário; substitui Vercel do prompt).
+> Atualizado em 30/11/2026. Hospedagem: **Cloudflare** (decisão do usuário; substitui Vercel do prompt).
 
 ## Etapas
 
@@ -14,18 +14,23 @@
 | 6. Carteira e metas | ✅ | reavaliação com histórico, alocações sem dupla contagem, simulação transparente |
 | 7. Mercado e insights | ✅ | BCB/SGS real, job autenticado e idempotente, motor de regras explicável |
 | 8. Validação e documentação | ✅ | `docs/TESTES_E_VALIDACAO.md` (todos os testes verdes); documentação completa |
-| 9. Deploy e automação | 🟡 preparado, **não publicado** | workflows prontos e com dry-run validado; aguarda acessos externos |
+| 9. Deploy e automação | ✅ publicado | run 46443582553 verde (CI → migrações → API → web → smoke); SHA 90f4939 |
 
-## Bloqueios externos (precisam do usuário)
-1. **Repositório GitHub** + environment `production` com secrets/variables (`VARIAVEIS_AMBIENTE.md`).
-2. **Projeto Supabase de produção** (ref, chaves, senha do banco, URLs de Auth, SMTP) — `GUIA_SUPABASE.md`.
-3. **Conta Cloudflare** (token "Edit Cloudflare Workers", Account ID, subdomínio workers.dev) — `GUIA_CLOUDFLARE_GITHUB.md`.
-4. Nenhum commit foi feito ainda (aguardando autorização para commitar/publicar).
+## Produção
+- Frontend: https://elo-web.andreasanthony92.workers.dev
+- API: https://elo-api.andreasanthony92.workers.dev (`/health` → env production)
+- Supabase: projeto `elo-finances` (8 migrações aplicadas)
+- Deploy: push em `main` → `.github/workflows/deploy-production.yml` (um único caminho; URLs derivadas do subdomínio workers.dev)
 
-**Não há URL de produção ainda.**
+## Ações pendentes do usuário
+1. Supabase → Authentication → URL Configuration: Site URL = frontend; Redirect URLs = `<frontend>/auth/callback` e `<frontend>/redefinir-senha`.
+2. SMTP próprio no Supabase (o envio padrão tem limite baixo).
+3. Validar RLS em produção com duas contas de teste (GUIA_SUPABASE §6).
+4. Indicadores de mercado: primeira sincronização no cron de 10:00 UTC (07:00 SP) ou manualmente com o CRON_SECRET (GUIA_CLOUDFLARE_GITHUB §6).
 
-## Próximo passo
-Com os acessos configurados: commit inicial → push em `main` → acompanhar `Deploy produção` → validar URLs, recuperação de senha e chamadas front→API → teste de RLS em produção (`GUIA_SUPABASE.md` §6) → push de teste para comprovar o fluxo automático.
+## Lições do primeiro deploy
+- `supabase db push` no CI exige `--yes`.
+- `wrangler secret bulk` publica nova versão: smoke checks precisam aguardar a propagação.
 
 ## Pendências conhecidas (não bloqueiam)
 - Adiantamento salarial não suportado (limitação exibida na tela).
