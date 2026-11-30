@@ -21,7 +21,7 @@ export function BillsPage() {
   const { month, person } = useView();
   const q = useBills(month, person);
   const rules = useBillRules();
-  const [modal, setModal] = useState<null | { type: 'new' } | { type: 'pay' | 'edit'; occ: BillOccurrenceDTO }>(null);
+  const [modal, setModal] = useState<null | { type: 'new' } | { type: 'pay' | 'edit' | 'delete'; occ: BillOccurrenceDTO }>(null);
   const t = q.data?.totals;
 
   const rows = (list: BillOccurrenceDTO[]) => list.map((o) => {
@@ -39,6 +39,7 @@ export function BillsPage() {
             {o.status === 'pending' && <button type="button" className="button quiet" style={{ fontSize: 12, minHeight: 32, padding: '8px 11px' }} onClick={() => setModal({ type: 'pay', occ: o })}>Marcar como pago</button>}
             {o.status === 'paid' && <span style={{ color: '#87a88c' }}><Icon name="check" label="Pago" /></span>}
             {o.status === 'pending' && <button type="button" className="icon-button" onClick={() => setModal({ type: 'edit', occ: o })} aria-label={`Editar ${o.description}`}><Icon name="edit" /></button>}
+            {o.status !== 'canceled' && <button type="button" className="icon-button" onClick={() => setModal({ type: 'delete', occ: o })} aria-label={`Excluir ${o.description}`} title="Excluir"><Icon name="trash" /></button>}
           </span>
         </td>
       </tr>
@@ -73,6 +74,7 @@ export function BillsPage() {
       )}
       {modal?.type === 'new' && <RuleModal onClose={() => setModal(null)} />}
       {modal?.type === 'pay' && <PayModal occ={modal.occ} onClose={() => setModal(null)} />}
+      {modal?.type === 'delete' && <DeleteBillModal occ={modal.occ} rule={rules.data?.find((r) => r.id === modal.occ.ruleId)} onClose={() => setModal(null)} />}
       {modal?.type === 'edit' && <EditOccurrenceModal occ={modal.occ} rule={rules.data?.find((r) => r.id === modal.occ.ruleId)} onClose={() => setModal(null)} />}
     </>
   );
@@ -181,10 +183,50 @@ function EditOccurrenceModal({ occ, rule, onClose }: { occ: BillOccurrenceDTO; r
             ? <Field label="Vencimento desta ocorrência" htmlFor="e-due"><input id="e-due" type="date" {...register('dueDate')} /></Field>
             : <Field label="Dia do vencimento" htmlFor="e-day"><input id="e-day" type="number" min={1} max={31} {...register('dueDay')} /></Field>}
           {scope === 'this'
-            ? <label className="checkbox field full"><input type="checkbox" {...register('cancel')} /> Cancelar esta ocorrência (não haverá cobrança neste mês)</label>
+            ? null
             : <label className="checkbox field full"><input type="checkbox" {...register('paused')} /> Pausar a conta a partir deste mês</label>}
         </div>
         <FormFooter onCancel={onClose} label="Salvar" pending={m.isPending} error={error} />
+      </form>
+    </Modal>
+  );
+}
+
+function DeleteBillModal({ occ, rule, onClose }: { occ: BillOccurrenceDTO; rule?: BillRuleDTO; onClose: () => void }) {
+  const toast = useToast();
+  const paid = occ.status === 'paid';
+  const [scope, setScope] = useState<'this' | 'future'>(paid ? 'future' : 'this');
+  const [person, setPerson] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const mes = monthLabel(occ.competence);
+  const wholeRule = !!rule && occ.competence <= rule.startMonth;
+  const m = useFinancialMutation((_: null, key) => api<{ ruleDeleted: boolean; canceled: number }>('POST', `/bill-occurrences/${occ.id}/delete`, { scope, createdByPersonId: person }, { key }));
+  return (
+    <Modal title={`Excluir "${occ.description}"?`} description="Meses já pagos continuam no histórico: o pagamento é uma despesa em Lançamentos (para removê-lo, estorne o lançamento)." onClose={onClose}>
+      <div className="choice-cards" role="group" aria-label="O que excluir">
+        <button type="button" className={`choice-card ${scope === 'this' ? 'chosen' : ''}`} aria-pressed={scope === 'this'} disabled={paid} onClick={() => setScope('this')}>
+          <strong>Só {mes}</strong>{paid ? 'Este mês já foi pago — estorne o pagamento para removê-lo.' : 'Os outros meses continuam como estão.'}
+        </button>
+        <button type="button" className={`choice-card ${scope === 'future' ? 'chosen' : ''}`} aria-pressed={scope === 'future'} onClick={() => setScope('future')}>
+          <strong>{paid ? 'Os próximos meses' : `${mes} e os próximos`}</strong>{wholeRule ? 'A conta fixa deixa de existir.' : 'A recorrência para a partir daqui; meses anteriores ficam no histórico.'}
+        </button>
+      </div>
+      <form noValidate onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        if (!person) return setError('Escolha quem está excluindo.');
+        try {
+          const r = await m.mutateAsync(null);
+          toast(r.ruleDeleted ? 'Conta fixa excluída.' : scope === 'this' ? `Excluída de ${mes}.` : 'Recorrência encerrada. O histórico pago foi mantido.');
+          onClose();
+        } catch (err) { setError(err instanceof ApiError ? err.message : 'Não foi possível excluir.'); }
+      }}>
+        <div className="form-grid"><PersonChoice value={person} onChange={setPerson} label="Quem está excluindo?" /></div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-footer">
+          <button type="button" className="button secondary" onClick={onClose}>Manter</button>
+          <button type="submit" className="button danger" disabled={m.isPending}><Icon name="trash" />{m.isPending ? 'Excluindo…' : 'Excluir'}</button>
+        </div>
       </form>
     </Modal>
   );

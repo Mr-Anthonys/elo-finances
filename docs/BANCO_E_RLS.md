@@ -12,6 +12,7 @@
 | `…120500_market.sql` | `market_series` (catálogo conferido), `market_observations`, `market_sync_runs`, `v_market_latest` |
 | `…120600_read_and_onboarding.sql` | views de leitura com dinheiro em texto, `dashboard_summary`, `monthly_totals`, `complete_onboarding` |
 | `…130000_monthly_totals_count_fix.sql` | mês só conta como "com dados" quando há receitas/despesas |
+| `20261202120000_delete_bills.sql` | exclusão de contas fixas (`delete_bill`): só o mês ou daqui em diante; `bill_rules.deleted_at`; pagas preservadas |
 | `20261201120000_credit_cards.sql` | cartões (contas de passivo), `card_purchases`, parcelas e pagamento de fatura (`card_payment`), regra de datas em SQL, `card_invoices`, `v_card_purchases` |
 
 Regra: mudança de schema = **nova migração**. Nunca editar migração já aplicada em produção.

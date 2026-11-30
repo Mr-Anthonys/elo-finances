@@ -97,3 +97,5 @@
 }
 
 .add-card-tile{min-height:120px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text-2);font-size:15px;align-self:start}
+
+.choice-card:disabled{opacity:.5;cursor:not-allowed}

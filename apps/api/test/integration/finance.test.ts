@@ -383,3 +383,60 @@ describe('orientações', () => {
     expect(r.body.insights.some((i: { id: string }) => i.id === 'essential-share')).toBe(false);
   });
 });
+
+describe('excluir contas fixas', () => {
+  let C: Couple;
+  const rule = async (desc: string, start = '2026-09') => (await C.api('POST', '/api/v1/bill-rules', {
+    description: desc, expectedAmount: '100.00', dueDay: 15, responsiblePersonId: C.p1, startMonth: start, createdByPersonId: C.p1,
+  })).body.id as string;
+  const occ = async (ruleId: string, month: string) =>
+    (await C.api('GET', `/api/v1/bills?month=${month}`)).body.items.find((o: { ruleId: string }) => o.ruleId === ruleId);
+  const del = (id: string, scope: 'this' | 'future') => C.api('POST', `/api/v1/bill-occurrences/${id}/delete`, { scope, createdByPersonId: C.p2 });
+  beforeAll(async () => { C = await createCouple('del', '2000.00'); }, 30_000);
+
+  it('só este mês: some deste mês e os outros continuam', async () => {
+    const r = await rule('Revista');
+    const nov = await occ(r, '2026-11');
+    expect((await del(nov.id, 'this')).status).toBe(200);
+    expect(await occ(r, '2026-11')).toBeUndefined();
+    expect(await occ(r, '2026-12')).toBeTruthy();
+    expect(await occ(r, '2026-10')).toBeTruthy();
+  });
+
+  it('daqui em diante: para a recorrência e preserva o mês pago', async () => {
+    const r = await rule('Academia antiga');
+    const oct = await occ(r, '2026-10');
+    await C.api('POST', `/api/v1/bill-occurrences/${oct.id}/pay`, { date: '2026-10-15', amount: '100.00', accountId: C.cashId, createdByPersonId: C.p1 });
+    const nov = await occ(r, '2026-11');
+    const res = await del(nov.id, 'future');
+    expect(res.body.ruleDeleted).toBe(false);
+    expect(await occ(r, '2026-11')).toBeUndefined();
+    expect(await occ(r, '2027-03')).toBeUndefined(); // não volta a ser gerada
+    expect((await occ(r, '2026-10')).status).toBe('paid'); // histórico intacto
+    expect((await C.api('GET', '/api/v1/dashboard?month=2026-10')).body.expense).toBe('100.00');
+  });
+
+  it('desde o primeiro mês: a conta fixa some da lista de regras', async () => {
+    const r = await rule('Assinatura cancelada', '2026-11');
+    const nov = await occ(r, '2026-11');
+    const res = await del(nov.id, 'future');
+    expect(res.body.ruleDeleted).toBe(true);
+    const rules = await C.api('GET', '/api/v1/bill-rules');
+    expect(rules.body.some((x: { id: string }) => x.id === r)).toBe(false);
+    expect(await occ(r, '2026-12')).toBeUndefined();
+  });
+
+  it('mês já pago não pode ser excluído (estorne o pagamento)', async () => {
+    const r = await rule('Luz paga');
+    const sep = await occ(r, '2026-09');
+    await C.api('POST', `/api/v1/bill-occurrences/${sep.id}/pay`, { date: '2026-09-15', amount: '100.00', accountId: C.cashId, createdByPersonId: C.p1 });
+    expect((await del(sep.id, 'this')).status).toBe(409);
+  });
+
+  it('outro casal não exclui', async () => {
+    const r = await rule('Água');
+    const nov = await occ(r, '2026-11');
+    const B = await createCouple('del-b');
+    expect((await B.api('POST', `/api/v1/bill-occurrences/${nov.id}/delete`, { scope: 'future', createdByPersonId: B.p1 })).status).toBe(404);
+  });
+});

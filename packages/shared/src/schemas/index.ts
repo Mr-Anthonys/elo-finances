@@ -356,3 +356,9 @@ export const payInvoiceSchema = z.object({
   fromAccountId: uuid,
   createdByPersonId: personRef,
 });
+
+/** Excluir conta fixa: só este mês ou este mês em diante (histórico pago é preservado). */
+export const deleteBillSchema = z.object({
+  scope: z.enum(['this', 'future'], { error: 'Escolha o que excluir.' }),
+  createdByPersonId: personRef,
+});

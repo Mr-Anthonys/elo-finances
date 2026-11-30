@@ -109,14 +109,14 @@ isOneToOne: false
                   ]
                 },"bill_rules": {
                   Row: {
-                    "category_id": string | null,"created_at": string,"created_by_person_id": string,"description": string,"due_day": number,"end_month": string | null,"expected_amount": number,"household_id": string,"id": string,"paused": boolean,"paused_from": string | null,"preferred_account_id": string | null,"responsible_person_id": string,"start_month": string,"updated_at": string
+                    "category_id": string | null,"created_at": string,"created_by_person_id": string,"deleted_at": string | null,"description": string,"due_day": number,"end_month": string | null,"expected_amount": number,"household_id": string,"id": string,"paused": boolean,"paused_from": string | null,"preferred_account_id": string | null,"responsible_person_id": string,"start_month": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id"?: string | null,"created_at"?: string,"created_by_person_id": string,"description": string,"due_day": number,"end_month"?: string | null,"expected_amount": number,"household_id": string,"id"?: string,"paused"?: boolean,"paused_from"?: string | null,"preferred_account_id"?: string | null,"responsible_person_id": string,"start_month": string,"updated_at"?: string
+                    "category_id"?: string | null,"created_at"?: string,"created_by_person_id": string,"deleted_at"?: string | null,"description": string,"due_day": number,"end_month"?: string | null,"expected_amount": number,"household_id": string,"id"?: string,"paused"?: boolean,"paused_from"?: string | null,"preferred_account_id"?: string | null,"responsible_person_id": string,"start_month": string,"updated_at"?: string
                   }
                   Update: {
-                    "category_id"?: string | null,"created_at"?: string,"created_by_person_id"?: string,"description"?: string,"due_day"?: number,"end_month"?: string | null,"expected_amount"?: number,"household_id"?: string,"id"?: string,"paused"?: boolean,"paused_from"?: string | null,"preferred_account_id"?: string | null,"responsible_person_id"?: string,"start_month"?: string,"updated_at"?: string
+                    "category_id"?: string | null,"created_at"?: string,"created_by_person_id"?: string,"deleted_at"?: string | null,"description"?: string,"due_day"?: number,"end_month"?: string | null,"expected_amount"?: number,"household_id"?: string,"id"?: string,"paused"?: boolean,"paused_from"?: string | null,"preferred_account_id"?: string | null,"responsible_person_id"?: string,"start_month"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1107,6 +1107,9 @@ isOneToOne: false
                            },
 "dashboard_summary":
 { Args: { "p_month": string,"p_person"?: string }; Returns: Json
+                           },
+"delete_bill":
+{ Args: { "p": Json,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
 "ensure_bill_occurrences":
 { Args: { "p_from": string,"p_to": string }; Returns: number

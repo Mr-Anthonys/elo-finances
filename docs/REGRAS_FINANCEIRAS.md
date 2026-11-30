@@ -79,3 +79,8 @@ O tipo de transferência é **derivado das contas** (disponível→investimento 
 - Parcela não é estornada sozinha: estorna-se a compra inteira (todas as parcelas, inclusive futuras).
 - Patrimônio acompanhado = disponível + investimentos − dívida nos cartões. Compra acima do limite é registrada com aviso.
 - Dias de fechamento/vencimento não são editáveis depois do cadastro (definem as faturas já lançadas).
+
+## Excluir contas fixas
+- **Só este mês**: a ocorrência some (`cancel_reason = deleted`); os outros meses seguem. Mês já pago não pode ser excluído — estorne o pagamento.
+- **Este mês e os próximos**: pendências desse mês em diante somem e a recorrência termina no mês anterior. Se for desde o 1º mês, a regra é excluída (`deleted_at`) e não gera mais ocorrências.
+- Ocorrências pagas (e suas despesas) sempre permanecem no histórico.
