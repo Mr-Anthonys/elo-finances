@@ -91,7 +91,8 @@ jobs:
         run: supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --dry-run | tee /tmp/plan.txt
 
       - name: Aplicar migrações
-        run: supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD"
+        # --yes: o CI não é terminal interativo; o projeto já foi conferido e o plano exibido acima.
+        run: supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --yes
 
       - name: Registrar
         run: |

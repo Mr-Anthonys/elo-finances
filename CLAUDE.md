@@ -40,6 +40,6 @@ pnpm db:types            # após mudar schema
 
 ## Armadilhas conhecidas
 - SGS 432 (Meta Selic) publica datas futuras: buscar por intervalo até hoje.
-- CLI Supabase v3: `db push` é **local por padrão** — use `--remote=<ref>`.
+- CLI Supabase v3: `db push` é **local por padrão** — use `--remote=<ref>`; no CI exige `--yes` (sem terminal).
 - pnpm 12: builds nativos em `allowBuilds` no `pnpm-workspace.yaml`.
 - `.screen-reader` dentro de tabela precisa de ancestral posicionado (`.table-wrapper{position:relative}`).
