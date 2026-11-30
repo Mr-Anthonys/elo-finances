@@ -8,6 +8,8 @@ import { parseQuery, unwrap } from '../lib/util.js';
 import { TX_COLUMNS, toGoal, toOccurrence, toTransaction } from '../repositories/mappers.js';
 import { householdCtx } from '../services/context.js';
 import { ensureOccurrences } from '../services/bills.js';
+import { loadInvoices } from './cards.js';
+import Decimal from 'decimal.js';
 
 export const dashboard = new Hono<AppEnv>();
 
@@ -37,10 +39,16 @@ dashboard.get('/dashboard', async (c) => {
   ]);
   const s = unwrap(summary);
   const up = unwrap(upcoming).map(toOccurrence);
+  // Faturas de cartão com saldo a pagar e vencimento até o fim do mês filtrado.
+  const invoices = (await loadInvoices(c, addMonths(month, -3), month))
+    .filter((i) => new Decimal(i.remaining).greaterThan(0) && i.due < r.endExclusive && (month <= monthOf(ctx.today) || i.month >= month));
+  const invoicesDue = add(...invoices.filter((i) => i.due >= ctx.today).map((i) => i.remaining));
+  // Previsão de mês futuro também desconta as faturas ainda não pagas.
+  const closing = s.closingKind === 'future' ? add(s.closingBalance, new Decimal(invoicesDue).negated()) : money(s.closingBalance);
   return c.json({
     ...s,
     availableNow: money(s.availableNow),
-    closingBalance: money(s.closingBalance),
+    closingBalance: closing,
     income: money(s.income),
     expense: money(s.expense),
     contributions: money(s.contributions),
@@ -48,7 +56,8 @@ dashboard.get('/dashboard', async (c) => {
     recent: unwrap(recent).map(toTransaction),
     upcoming: up.slice(0, 4),
     upcomingCount: up.length,
-    upcomingTotal: add(...up.map((o) => o.expectedAmount)),
+    upcomingTotal: add(...up.map((o) => o.expectedAmount), ...invoices.map((i) => i.remaining)),
+    upcomingInvoices: invoices,
     goals: unwrap(goals).map((g: Record<string, unknown>) => toGoal(g, ctx.today)),
   });
 });

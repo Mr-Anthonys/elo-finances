@@ -11,9 +11,9 @@ import { TransactionModal } from './TransactionModal';
 
 export const KIND_LABEL: Record<string, string> = {
   income: 'Receita', expense: 'Despesa', transfer: 'Transferência', contribution: 'Aporte', redemption: 'Resgate',
-  valuation: 'Reavaliação', opening_balance: 'Saldo inicial', reversal: 'Estorno',
+  valuation: 'Reavaliação', opening_balance: 'Saldo inicial', reversal: 'Estorno', card_payment: 'Pagamento de fatura',
 };
-const SIGN: Record<string, '+' | '−' | '↔'> = { income: '+', expense: '−', contribution: '↔', redemption: '↔', transfer: '↔', opening_balance: '+', valuation: '↔' };
+const SIGN: Record<string, '+' | '−' | '↔'> = { card_payment: '↔', income: '+', expense: '−', contribution: '↔', redemption: '↔', transfer: '↔', opening_balance: '+', valuation: '↔' };
 
 export function TransactionTable({ items, short = false, onAdd }: { items: TransactionDTO[]; short?: boolean; onAdd?: () => void }) {
   const [editing, setEditing] = useState<TransactionDTO | null>(null);
@@ -38,7 +38,8 @@ export function TransactionTable({ items, short = false, onAdd }: { items: Trans
           <tbody>
             {items.map((t) => {
               const reversed = t.status === 'reversed';
-              const editable = !reversed && ['income', 'expense', 'transfer', 'contribution', 'redemption'].includes(t.kind);
+              const isInstallment = !!t.cardPurchaseId;
+              const editable = !reversed && !isInstallment && ['income', 'expense', 'transfer', 'contribution', 'redemption'].includes(t.kind);
               return (
                 <tr key={t.id} className={reversed ? 'reversed-row' : ''}>
                   <td>
@@ -49,8 +50,8 @@ export function TransactionTable({ items, short = false, onAdd }: { items: Trans
                       <span>
                         {t.description}
                         <small>
-                          {short ? (t.categoryName ?? KIND_LABEL[t.kind]) : `${KIND_LABEL[t.kind]} · ${t.scope === 'personal' ? 'Pessoal' : 'Compartilhado'}`}
-                          {t.counterAccountName ? ` · ${t.accountName} → ${t.counterAccountName}` : ''}
+                          {isInstallment ? `Cartão ${t.accountName} · ${t.installmentCount && t.installmentCount > 1 ? `parcela ${t.installmentNumber}/${t.installmentCount}` : 'à vista'}` : short ? (t.categoryName ?? KIND_LABEL[t.kind]) : `${KIND_LABEL[t.kind]} · ${t.scope === 'personal' ? 'Pessoal' : 'Compartilhado'}`}
+                          {t.counterAccountName && !isInstallment ? ` · ${t.accountName} → ${t.counterAccountName}` : ''}
                           {t.competence && t.competence !== t.date.slice(0, 7) ? ` · competência ${t.competence.slice(5)}/${t.competence.slice(0, 4)}` : ''}
                           {reversed ? ` · estornado${t.reversalReason ? `: ${t.reversalReason}` : ''}` : ''}
                         </small>
@@ -67,7 +68,7 @@ export function TransactionTable({ items, short = false, onAdd }: { items: Trans
                     <td>
                       <span className="row-actions">
                         {editable && <button type="button" className="icon-button" onClick={() => setEditing(t)} aria-label={`Editar ${t.description}`}><Icon name="edit" /></button>}
-                        {!reversed && t.kind !== 'reversal' && <button type="button" className="icon-button" onClick={() => setReversing(t)} aria-label={`Estornar ${t.description}`}><Icon name="undo" /></button>}
+                        {!reversed && !isInstallment && t.kind !== 'reversal' && <button type="button" className="icon-button" onClick={() => setReversing(t)} aria-label={`Estornar ${t.description}`}><Icon name="undo" /></button>}
                       </span>
                     </td>
                   )}

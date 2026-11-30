@@ -58,6 +58,7 @@ export type OnboardingInput = z.infer<typeof onboardingSchema>;
 export const preferencesSchema = z.object({
   animations: z.boolean().optional(),
   hideValues: z.boolean().optional(),
+  theme: z.enum(["dark", "light"]).optional(),
   riskTolerance: z.enum(RISK_LEVELS).nullable().optional(),
   emergencyMonths: z.number().int().min(1).max(24).nullable().optional(),
   essentialCategoryIds: z.array(uuid).max(50).optional(),
@@ -325,3 +326,33 @@ export type GoalAllocate = z.infer<typeof goalAllocateSchema>;
 export interface ApiErrorBody {
   error: { code: string; message: string; correlationId: string; fields?: Record<string, string> };
 }
+
+// ---------- Cartões de crédito ----------
+export const creditCardSchema = z.object({
+  name: text(60, 'Nome do cartão'),
+  institution: optText(80),
+  brand: optText(30),
+  closingDay: z.coerce.number().int().min(1, 'Dia entre 1 e 31.').max(31, 'Dia entre 1 e 31.'),
+  dueDay: z.coerce.number().int().min(1, 'Dia entre 1 e 31.').max(31, 'Dia entre 1 e 31.'),
+  creditLimit: moneyNonNegative.optional().nullable(),
+  createdByPersonId: personRef,
+}).refine((v) => v.closingDay !== v.dueDay, { path: ['dueDay'], message: 'Fechamento e vencimento precisam ser em dias diferentes.' });
+
+export const cardPurchaseSchema = z.object({
+  cardAccountId: uuid,
+  description: text(80, 'Descrição'),
+  totalAmount: moneyPositive,
+  installments: z.coerce.number().int().min(1, 'Mínimo 1 parcela.').max(48, 'No máximo 48 parcelas.'),
+  purchaseDate: isoDate,
+  categoryId: uuid.optional().nullable(),
+  scope: z.enum(SCOPES).default('shared'),
+  createdByPersonId: personRef,
+});
+
+export const payInvoiceSchema = z.object({
+  invoiceMonth: yearMonth,
+  amount: moneyPositive,
+  date: isoDate,
+  fromAccountId: uuid,
+  createdByPersonId: personRef,
+});

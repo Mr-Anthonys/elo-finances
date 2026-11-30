@@ -9,7 +9,7 @@ import Decimal from 'decimal.js';
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export const TX_COLUMNS =
-  'id,kind,description,amount,event_date,competence,category_id,category_name,category_icon,scope,created_by_person_id,beneficiary_person_id,account_id,account_name,counter_account_id,counter_account_name,status,reversal_reason,bill_occurrence_id,payroll_id,goal_id,created_at';
+  'id,kind,description,amount,event_date,competence,category_id,category_name,category_icon,scope,created_by_person_id,beneficiary_person_id,account_id,account_name,counter_account_id,counter_account_name,status,reversal_reason,bill_occurrence_id,payroll_id,goal_id,created_at,card_purchase_id,installment_number,installment_count,invoice_month,account_kind';
 
 export const toTransaction = (r: Row): TransactionDTO => ({
   id: r.id,
@@ -34,6 +34,11 @@ export const toTransaction = (r: Row): TransactionDTO => ({
   payrollId: r.payroll_id ?? null,
   goalId: r.goal_id ?? null,
   createdAt: r.created_at,
+  cardPurchaseId: r.card_purchase_id ?? null,
+  installmentNumber: r.installment_number ?? null,
+  installmentCount: r.installment_count ?? null,
+  invoiceMonth: r.invoice_month ?? null,
+  accountKind: r.account_kind ?? null,
 });
 
 export const toAccount = (r: Row): AccountDTO => ({
@@ -46,11 +51,16 @@ export const toAccount = (r: Row): AccountDTO => ({
   liquidity: r.liquidity ?? null,
   maturityDate: r.maturity_date ?? null,
   archived: r.archived,
-  balance: money(r.balance_today ?? r.balance),
+  // Cartão: dívida total (inclui parcelas futuras). Demais: saldo até hoje.
+  balance: money(r.kind === 'credit_card' ? r.balance : (r.balance_today ?? r.balance)),
   netContributed: money(r.net_contributed),
   allocated: money(r.allocated),
   lastValuationDate: r.last_valuation_date ?? null,
   lastValuationSource: r.last_valuation_source ?? null,
+  closingDay: r.closing_day ?? null,
+  dueDay: r.due_day ?? null,
+  creditLimit: r.credit_limit ? money(r.credit_limit) : null,
+  brand: r.brand ?? null,
 });
 
 export const toCategory = (r: Row): CategoryDTO => ({ id: r.id, name: r.name, kind: r.kind, icon: r.icon, essential: r.essential, archived: r.archived });

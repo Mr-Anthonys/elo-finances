@@ -104,6 +104,23 @@ for (const [name, kind, target, date, alloc, acc] of [
 await rpc('save_salary_contract', { p: { personId: ana, kind: 'clt', gross: '9500.00', healthPlan: '350.00', createdByPersonId: ana }, p_idempotency_key: k(), p_request_hash: 'seed' });
 await rpc('save_salary_contract', { p: { personId: lucas, kind: 'clt', gross: '7000.00', healthPlan: '250.00', createdByPersonId: lucas }, p_idempotency_key: k(), p_request_hash: 'seed' });
 
+// Cartão de crédito com compras à vista e parceladas (fecha dia 3, vence dia 10).
+const card = await rpc('create_credit_card', { p: { name: 'Nubank do casal', brand: 'Mastercard', closingDay: 3, dueDay: 10, creditLimit: '8000.00', createdByPersonId: ana }, p_idempotency_key: k(), p_request_hash: 'seed' });
+const buy = (description, totalAmount, installments, purchaseDate, category, person) =>
+  rpc('create_card_purchase', { p: { cardAccountId: card.id, description, totalAmount, installments, purchaseDate, categoryId: cat[category] ?? null, createdByPersonId: person }, p_idempotency_key: k(), p_request_hash: 'seed' });
+const prevDay = (n) => `${prev}-${String(n).padStart(2, '0')}`;
+await buy('Passagens para a viagem', '2400.00', 6, prevDay(15), 'Lazer', lucas);
+await buy('Geladeira nova', '3600.00', 10, d(12), 'Moradia', ana);
+await buy('Mercado do mês', '480.00', 1, d(20), 'Alimentação', lucas);
+await buy('Presente de aniversário', '259.90', 2, d(22), 'Compras', ana);
+// A primeira fatura das passagens já foi paga.
+await rpc('pay_card_invoice', { p_card: card.id, p: { invoiceMonth: ym, amount: '400.00', date: d(10), fromAccountId: cash, createdByPersonId: lucas }, p_idempotency_key: k(), p_request_hash: 'seed' });
+
+// Credenciais só neste computador (arquivo ignorado pelo Git).
+const { writeFileSync } = await import('node:fs');
+writeFileSync(resolve(root, '.demo-login.local'), `E-mail: ${email}
+Senha: ${password}
+`);
 console.log('Conta de demonstração criada (dados sintéticos, isolados):');
 console.log(`  e-mail: ${email}`);
 console.log(`  senha:  ${password}`);

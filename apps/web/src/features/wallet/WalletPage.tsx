@@ -13,6 +13,7 @@ import { PageHeading } from '../../components/AppShell';
 import { Icon } from '../../components/Icon';
 import { EmptyState, ErrorState, Field, FormFooter, LoadingState, Modal, Money, PersonChoice, StatCard, errProps } from '../../components/ui';
 import { TransactionModal } from '../transactions/TransactionModal';
+import { WalletTabs } from './WalletTabs';
 import { KIND_LABEL } from '../transactions/TransactionTable';
 
 export const SUBTYPE_LABEL: Record<string, string> = {
@@ -44,10 +45,11 @@ export function WalletPage() {
     <>
       <PageHeading title="Cuidando do nosso futuro." subtitle="O dinheiro disponível e os investimentos do casal, em um só lugar." month={false}
         action={<button type="button" className="button primary" onClick={() => setModal({ type: 'move' })}><Icon name="transfer" />Aporte ou resgate</button>} />
+      <WalletTabs />
       {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : totals && (
         <>
           <div className="three-grid section-gap mobile-stats">
-            <StatCard label="Patrimônio acompanhado" value={totals.tracked} note="Disponível + investimentos (metas e FGTS não somam)" />
+            <StatCard label="Patrimônio acompanhado" value={totals.tracked} note={Number(totals.cardDebt) > 0 ? <>Disponível + investimentos − <Money value={totals.cardDebt} /> nos cartões</> : 'Disponível + investimentos (metas e FGTS não somam)'} />
             <StatCard label="Saldo disponível" value={totals.available} note="Contas do casal, já descontados os aportes" />
             <StatCard label="Total investido" value={totals.invested} color="#9d82bd"
               note={<>Aportes líquidos <Money value={totals.netContributed} /> · variação registrada <Money value={variation} /></>} />

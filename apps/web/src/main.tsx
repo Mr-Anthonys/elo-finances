@@ -8,6 +8,8 @@ import { ToastProvider } from './app/toast';
 import { router } from './app/router';
 import './styles/prototype.css';
 import './styles/app.css';
+import './styles/theme.css';
+import './styles/nav.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

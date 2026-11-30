@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { accountCreateSchema, accountUpdateSchema, valuationSchema } from '@elo/shared/schemas';
-import { add } from '@elo/shared/money';
+import { add, money } from '@elo/shared/money';
+import Decimal from 'decimal.js';
 import type { AppEnv } from '../lib/env.js';
 import { idempotency, parseBody, unwrap, unwrapMaybe, uuidParam, must } from '../lib/util.js';
 import { toAccount, toTransaction, TX_COLUMNS } from '../repositories/mappers.js';
@@ -16,16 +17,19 @@ accounts.get('/accounts', async (c) => {
   const items = unwrap(await q).map(toAccount);
   const cash = items.filter((a) => a.kind === 'cash');
   const inv = items.filter((a) => a.kind === 'investment');
+  const cardsList = items.filter((a) => a.kind === 'credit_card');
   const available = add(...cash.map((a) => a.balance));
   const invested = add(...inv.map((a) => a.balance));
+  const cardBalance = add(...cardsList.map((a) => a.balance)); // negativo = dívida
   return c.json({
     items,
     totals: {
       available,
       invested,
-      // Patrimônio acompanhado = disponível + investimentos. Metas NÃO somam (são destinações);
-      // FGTS NÃO entra (é patrimônio restrito, acompanhado na folha).
-      tracked: add(available, invested),
+      // Patrimônio acompanhado = disponível + investimentos − dívida dos cartões.
+      // Metas NÃO somam (são destinações); FGTS NÃO entra (patrimônio restrito).
+      tracked: add(available, invested, cardBalance),
+      cardDebt: money(new Decimal(cardBalance).negated()),
       netContributed: add(...inv.map((a) => a.netContributed)),
       allocated: add(...items.map((a) => a.allocated)),
     },

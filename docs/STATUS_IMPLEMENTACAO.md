@@ -19,7 +19,7 @@
 ## Produção
 - Frontend: https://elo-web.andreasanthony92.workers.dev
 - API: https://elo-api.andreasanthony92.workers.dev (`/health` → env production)
-- Supabase: projeto `elo-finances` (8 migrações aplicadas)
+- Supabase: projeto `elo-finances` (9 migrações após o deploy dos cartões)
 - Deploy: push em `main` → `.github/workflows/deploy-production.yml` (um único caminho; URLs derivadas do subdomínio workers.dev)
 
 ## Ações pendentes do usuário

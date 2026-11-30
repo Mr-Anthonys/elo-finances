@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { formatDate, monthShort } from '@elo/shared/dates';
 import { useHousehold } from '../app/household';
@@ -8,88 +8,104 @@ import { useBills } from '../hooks/queries';
 import { Brand } from './Brand';
 import { Icon } from './Icon';
 import { CoupleFilter, Duo, Modal, MonthPicker, Money } from './ui';
+import { TransactionModal, type TxKind } from '../features/transactions/TransactionModal';
+import { CardPurchaseModal } from '../features/cards/CardModals';
 
-export const NAV = [
-  { to: '/', label: 'Visão geral', icon: 'grid', end: true },
-  { to: '/lancamentos', label: 'Lançamentos', icon: 'list' },
-  { to: '/carteira', label: 'Nossa carteira', icon: 'wallet' },
-  { to: '/contas-fixas', label: 'Contas fixas', icon: 'calendar' },
-  { to: '/salarios', label: 'Salários', icon: 'salary' },
-  { to: '/planos', label: 'Nossos planos', icon: 'target' },
-] as const;
+/* Menu agrupado por intenção (mais curto): "Nosso espaço" fica no rodapé/topo. */
+interface NavItem { to: string; label: string; icon: string; end?: boolean }
+export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
+  { label: 'DIA A DIA', items: [
+    { to: '/', label: 'Visão geral', icon: 'grid', end: true },
+    { to: '/lancamentos', label: 'Lançamentos', icon: 'list' },
+    { to: '/contas-fixas', label: 'Contas a pagar', icon: 'calendar' },
+  ] },
+  { label: 'PATRIMÔNIO', items: [
+    { to: '/carteira', label: 'Carteira e cartões', icon: 'wallet' },
+    { to: '/planos', label: 'Nossos planos', icon: 'target' },
+  ] },
+  { label: 'RENDA E DICAS', items: [
+    { to: '/salarios', label: 'Salários', icon: 'salary' },
+    { to: '/insights', label: 'Insights & dicas', icon: 'spark' },
+  ] },
+];
+const ALL: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), { to: '/nosso-espaco', label: 'Nosso espaço', icon: 'settings' }];
 
 /* Mês e filtro de pessoa compartilhados entre as telas (como no protótipo). */
 interface ViewState { month: string; setMonth: (m: string) => void; person: string | null; setPerson: (p: string | null) => void }
 const ViewCtx = createContext<ViewState>(null as unknown as ViewState);
 export const useView = () => useContext(ViewCtx);
 
+type QuickAction = TxKind | 'card' | null;
+
+const QUICK = [
+  { id: 'expense', label: 'Despesa', hint: 'Pix, débito, dinheiro', icon: 'expense', tone: 'expense' },
+  { id: 'card', label: 'Compra no cartão', hint: 'À vista ou parcelada', icon: 'wallet', tone: 'card' },
+  { id: 'income', label: 'Receita', hint: 'Entrada na conta', icon: 'income', tone: 'income' },
+  { id: 'bill', label: 'Pagar conta ou fatura', hint: 'Contas fixas e cartões', icon: 'calendar', tone: 'bill' },
+  { id: 'transfer', label: 'Aporte ou transferência', hint: 'Entre contas e investimentos', icon: 'transfer', tone: '' },
+] as const;
+
 export function AppShell() {
   const { today, household, coupleLabel, people } = useHousehold();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [person, setPerson] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [notices, setNotices] = useState(false);
+  const [sheet, setSheet] = useState<null | 'more' | 'add'>(null);
+  const [quick, setQuick] = useState<QuickAction>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const current = [...NAV, { to: '/insights', label: 'Insights & dicas' }, { to: '/nosso-espaco', label: 'Nosso espaço' }]
-    .find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to)));
+  const current = ALL.find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to)));
   const bills = useBills(today.slice(0, 7), null);
   const hasPending = (bills.data?.totals.counts.pending ?? 0) + (bills.data?.overdueFromPrevious.length ?? 0) > 0;
 
-  useEffect(() => { setMenuOpen(false); window.scrollTo({ top: 0 }); }, [location.pathname]);
-  useEffect(() => { document.body.classList.toggle('menu-open', menuOpen); }, [menuOpen]);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
-  }, []);
+  useEffect(() => { setSheet(null); window.scrollTo({ top: 0 }); }, [location.pathname]);
 
-  const navItem = (n: { to: string; label: string; icon: string; end?: boolean }, badge?: ReactNode) => (
-    <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-      <Icon name={n.icon} />{n.label}{badge}
-    </NavLink>
-  );
+  const runQuick = (id: string) => {
+    setSheet(null);
+    if (id === 'bill') navigate('/contas-fixas');
+    else setQuick(id as QuickAction);
+  };
 
   return (
     <ViewCtx.Provider value={{ month, setMonth, person, setPerson }}>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <div className="mobile-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
       <aside className="sidebar" aria-label="Navegação">
         <NavLink className="brand" to="/" aria-label="Elo, visão geral"><Brand /></NavLink>
-        <div className="nav-label">NOSSO DINHEIRO</div>
         <nav aria-label="Menu principal">
-          {NAV.map((n) => navItem(n))}
-          <div className="nav-divider" />
-          {navItem({ to: '/insights', label: 'Insights & dicas', icon: 'spark' })}
-          {navItem({ to: '/nosso-espaco', label: 'Nosso espaço', icon: 'settings' })}
+          {NAV_GROUPS.map((g) => (
+            <div className="nav-group" key={g.label}>
+              <div className="nav-label">{g.label}</div>
+              {g.items.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end ?? false} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+                  <Icon name={n.icon} />{n.label}
+                </NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
         <div className="sidebar-spacer" />
-        <div className="sidebar-note">
-          <div className="note-orbit"><Icon name="infinity" /></div>
-          <p>Dois caminhos.<br />Um futuro em comum.</p>
-          <small>O próximo sonho começa<br />com um plano de vocês.</small>
-          <button type="button" onClick={() => navigate('/planos')}>Cuidar dos nossos planos</button>
-        </div>
         <div className="side-bottom">
-          <button type="button" onClick={() => navigate('/nosso-espaco')}>
+          <button type="button" onClick={() => navigate('/nosso-espaco')} aria-label="Nosso espaço: configurações do casal">
             <Duo />
-            <span><span className="user-name">{people.map((p) => p.name).join(' & ')}</span><span className="user-caption">Conta do casal</span></span>
+            <span><span className="user-name">{people.map((p) => p.name).join(' & ')}</span><span className="user-caption">Nosso espaço</span></span>
           </button>
           <button type="button" className="icon-button" onClick={() => void signOut()} aria-label="Sair da conta do casal" title="Sair"><Icon name="logout" /></button>
         </div>
       </aside>
+
       <div className="shell">
         <header className="topbar">
           <div className="breadcrumb">
-            <button type="button" className="mobile-menu icon-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen}><Icon name="menu" /></button>
+            <NavLink className="brand-mobile" to="/" aria-label="Elo, visão geral"><Brand /></NavLink>
             <Icon name="home" /><span>Nosso espaço</span><span style={{ opacity: 0.35 }}>/</span><span>{current?.label ?? 'Elo'}</span>
           </div>
           <div className="top-actions">
             {household?.isDemo && config.demoEnabled && <span className="demo-label"><span />modo demonstração</span>}
+            <QuickAddMenu onPick={runQuick} />
             <button type="button" className="icon-button" onClick={() => setNotices(true)} aria-label={hasPending ? 'Ver avisos de vencimento (há pendências)' : 'Ver avisos de vencimento'}>
               <Icon name="bell" />{hasPending && <i className="notification-dot" />}
             </button>
-            <button type="button" className="top-people" onClick={() => navigate('/nosso-espaco')}><Duo /><span className="people-names">{coupleLabel}</span><Icon name="down" /></button>
+            <button type="button" className="top-people" onClick={() => navigate('/nosso-espaco')} aria-label="Nosso espaço"><Duo /><span className="people-names">{coupleLabel}</span><Icon name="settings" /></button>
           </div>
         </header>
         <main id="conteudo" className="content page-enter" tabIndex={-1}>
@@ -100,6 +116,38 @@ export function AppShell() {
           </footer>
         </main>
       </div>
+
+      {/* Celular: barra inferior fixa */}
+      <nav className="bottom-nav" aria-label="Navegação principal">
+        <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="grid" />Início</NavLink>
+        <NavLink to="/lancamentos" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="list" />Lançamentos</NavLink>
+        <button type="button" className="fab" onClick={() => setSheet('add')} aria-label="Adicionar registro" aria-expanded={sheet === 'add'}><Icon name="plus" /></button>
+        <NavLink to="/contas-fixas" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="calendar" />Contas</NavLink>
+        <button type="button" onClick={() => setSheet('more')} aria-expanded={sheet === 'more'}><Icon name="menu" />Mais</button>
+      </nav>
+
+      {sheet && (
+        <Sheet title={sheet === 'add' ? 'O que vocês querem registrar?' : 'Mais opções'} onClose={() => setSheet(null)}>
+          {sheet === 'add' ? (
+            QUICK.map((q) => (
+              <button type="button" key={q.id} onClick={() => runQuick(q.id)}>
+                <span className={`quick-icon ${q.tone}`}><Icon name={q.icon} /></span>
+                <span>{q.label}<small>{q.hint}</small></span>
+              </button>
+            ))
+          ) : (
+            ALL.filter((n) => !['/', '/lancamentos', '/contas-fixas'].includes(n.to)).map((n) => (
+              <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}><span className="quick-icon"><Icon name={n.icon} /></span>{n.label}</NavLink>
+            )).concat(
+              <button type="button" key="logout" onClick={() => void signOut()}><span className="quick-icon"><Icon name="logout" /></span>Sair</button>,
+            )
+          )}
+        </Sheet>
+      )}
+
+      {(quick === 'expense' || quick === 'income' || quick === 'transfer') && <TransactionModal initialKind={quick} onClose={() => setQuick(null)} defaultDate={month === today.slice(0, 7) ? today : `${month}-01`} />}
+      {quick === 'card' && <CardPurchaseModal onClose={() => setQuick(null)} />}
+
       {notices && (
         <Modal title="Nossos lembretes." description="Um cuidado a mais com os compromissos do mês." onClose={() => setNotices(false)}>
           {[...(bills.data?.overdueFromPrevious ?? []), ...(bills.data?.items.filter((o) => o.status === 'pending') ?? [])].map((o) => (
@@ -111,10 +159,66 @@ export function AppShell() {
           ))}
           {!hasPending && <div className="empty">Tudo em dia neste mês.</div>}
           <div className="notice" style={{ marginTop: 20 }}><Icon name="bell" /><p>Lembretes calculados dentro do aplicativo. Não há envio automático de e-mail ou notificações externas.</p></div>
-          <div className="form-footer"><button type="button" className="button primary" onClick={() => { setNotices(false); navigate('/contas-fixas'); }}>Ver calendário de contas</button></div>
+          <div className="form-footer"><button type="button" className="button primary" onClick={() => { setNotices(false); navigate('/contas-fixas'); }}>Ver contas a pagar</button></div>
         </Modal>
       )}
     </ViewCtx.Provider>
+  );
+}
+
+/** Botão "+ Adicionar" (desktop) com menu acessível por teclado. */
+function QuickAddMenu({ onPick }: { onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    ref.current?.querySelector<HTMLButtonElement>('.quick-menu button')?.focus();
+    const onDoc = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector<HTMLButtonElement>('button')?.focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>('.quick-menu button') ?? [])];
+        const i = items.indexOf(document.activeElement as HTMLButtonElement);
+        items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <div className="quick-add" ref={ref}>
+      <button type="button" className="button primary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name="plus" />Adicionar</button>
+      {open && (
+        <div className="quick-menu" role="menu" aria-label="Adicionar">
+          {QUICK.map((q) => (
+            <button type="button" role="menuitem" key={q.id} onClick={() => { setOpen(false); onPick(q.id); }}>
+              <span className={`quick-icon ${q.tone}`}><Icon name={q.icon} /></span>
+              <span>{q.label}<small>{q.hint}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sheet-handle" aria-hidden="true" />
+        <h2>{title}</h2>
+        <div className="sheet-list">{children}</div>
+      </section>
+    </div>
   );
 }
 

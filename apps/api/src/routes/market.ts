@@ -9,6 +9,8 @@ import { unwrap } from '../lib/util.js';
 import { toAccount, toGoal } from '../repositories/mappers.js';
 import { householdCtx } from '../services/context.js';
 import { ensureOccurrences } from '../services/bills.js';
+import { loadInvoices } from './cards.js';
+import Decimal from 'decimal.js';
 
 export const market = new Hono<AppEnv>();
 
@@ -55,7 +57,9 @@ market.get('/insights', async (c) => {
   ]);
   const months: Row[] = unwrap(totals);
   const accounts = unwrap(accountsRes).map(toAccount);
-  const billRows: Row[] = unwrap(bills);
+  const invoicesSoon = (await loadInvoices(c, addMonths(thisMonth, -2), addMonths(thisMonth, 1)))
+    .filter((i) => new Decimal(i.remaining).greaterThan(0) && i.due <= limit30);
+  const billRows: Row[] = [...unwrap(bills), ...invoicesSoon.map((i) => ({ expected_amount: i.remaining }))];
   const goals = unwrap(goalsRes).map((g: Row) => toGoal(g, ctx.today));
   const byCode = new Map(indicators.map((i) => [i.code, i]));
   const prefs = ctx.preferences as { emergencyMonths?: number | null; riskTolerance?: InsightContext['riskTolerance'] };

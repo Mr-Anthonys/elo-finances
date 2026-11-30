@@ -57,7 +57,7 @@ export function TransactionModal({ onClose, initialKind = 'expense', editing, de
   });
   const kind = watch('kind');
   const cash = accounts.data?.items.filter((a) => a.kind === 'cash') ?? [];
-  const all = accounts.data?.items ?? [];
+  const all = accounts.data?.items.filter((a) => a.kind !== 'credit_card') ?? [];
   const cats = categories.data?.filter((c) => c.kind === kind && !c.archived) ?? [];
   const from = all.find((a) => a.id === watch('fromAccountId'));
   const to = all.find((a) => a.id === watch('toAccountId'));

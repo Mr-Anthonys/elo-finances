@@ -14,6 +14,7 @@ export interface HouseholdDTO {
   preferences: {
     animations?: boolean;
     hideValues?: boolean;
+    theme?: "dark" | "light";
     riskTolerance?: 'conservative' | 'moderate' | 'bold' | null;
     emergencyMonths?: number | null;
     essentialCategoryIds?: string[];
@@ -34,7 +35,7 @@ export interface CategoryDTO { id: string; name: string; kind: 'income' | 'expen
 export interface AccountDTO {
   id: string;
   name: string;
-  kind: 'cash' | 'investment';
+  kind: 'cash' | 'investment' | 'credit_card';
   subtype: string;
   institution: string | null;
   indexer: string | null;
@@ -48,11 +49,16 @@ export interface AccountDTO {
   allocated: Money;
   lastValuationDate: ISODate | null;
   lastValuationSource: string | null;
+  /** Cartões: dia de fechamento, dia de vencimento, limite e bandeira. */
+  closingDay: number | null;
+  dueDay: number | null;
+  creditLimit: Money | null;
+  brand: string | null;
 }
 
 export interface TransactionDTO {
   id: string;
-  kind: 'opening_balance' | 'income' | 'expense' | 'transfer' | 'contribution' | 'redemption' | 'valuation' | 'reversal';
+  kind: 'opening_balance' | 'income' | 'expense' | 'transfer' | 'contribution' | 'redemption' | 'valuation' | 'reversal' | 'card_payment';
   description: string;
   amount: Money;
   date: ISODate;
@@ -73,6 +79,11 @@ export interface TransactionDTO {
   payrollId: string | null;
   goalId: string | null;
   createdAt: string;
+  cardPurchaseId: string | null;
+  installmentNumber: number | null;
+  installmentCount: number | null;
+  invoiceMonth: YearMonth | null;
+  accountKind: string | null;
 }
 
 export interface Page<T> { items: T[]; total: number; page: number; pageSize: number }
@@ -225,4 +236,46 @@ export interface InsightDTO {
   actions: string[];
   sources: Array<{ title: string; url: string }>;
   priority: number;
+}
+
+export interface CardInvoiceDTO {
+  cardId: string;
+  cardName: string;
+  month: YearMonth;
+  closing: ISODate;
+  due: ISODate;
+  total: Money;
+  paid: Money;
+  remaining: Money;
+  items: number;
+  status: 'aberta' | 'fechada' | 'vencida' | 'paga' | 'parcial' | 'sem_lancamentos';
+}
+
+export interface CardSummaryDTO {
+  account: AccountDTO;
+  /** Dívida total no cartão (parcelas futuras incluídas, menos pagamentos). */
+  debt: Money;
+  availableLimit: Money | null;
+  limitUsedPercent: number | null;
+  current: CardInvoiceDTO | null;
+  next: CardInvoiceDTO | null;
+  /** Fatura mais antiga com saldo a pagar (pode estar vencida). */
+  toPay: CardInvoiceDTO | null;
+}
+
+export interface CardPurchaseDTO {
+  id: string;
+  cardAccountId: string;
+  cardName: string;
+  description: string;
+  totalAmount: Money;
+  installments: number;
+  purchaseDate: ISODate;
+  firstInvoiceMonth: YearMonth;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryIcon: string | null;
+  scope: 'shared' | 'personal';
+  createdByPersonId: string;
+  status: 'confirmed' | 'reversed';
 }

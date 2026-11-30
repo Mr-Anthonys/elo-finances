@@ -45,6 +45,7 @@ export const router = createBrowserRouter([{
           children: [
             { path: '/', lazy: () => import('../features/dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })) },
             { path: '/lancamentos', lazy: () => import('../features/transactions/TransactionsPage').then((m) => ({ Component: m.TransactionsPage })) },
+            { path: '/carteira/cartoes', lazy: () => import('../features/cards/CardsPage').then((m) => ({ Component: m.CardsPage })) },
             { path: '/carteira', lazy: () => import('../features/wallet/WalletPage').then((m) => ({ Component: m.WalletPage })) },
             { path: '/contas-fixas', lazy: () => import('../features/bills/BillsPage').then((m) => ({ Component: m.BillsPage })) },
             { path: '/salarios', lazy: () => import('../features/salary/SalaryPage').then((m) => ({ Component: m.SalaryPage })) },

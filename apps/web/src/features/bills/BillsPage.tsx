@@ -9,6 +9,7 @@ import { useHousehold } from '../../app/household';
 import { useToast } from '../../app/toast';
 import { PageHeading, useView } from '../../components/AppShell';
 import { Icon } from '../../components/Icon';
+import { InvoicesDueSection } from '../cards/InvoicesDueSection';
 import { EmptyState, ErrorState, Field, FormFooter, LoadingState, Modal, Money, PersonChoice, PersonTag, StatCard, errProps } from '../../components/ui';
 
 const PILL: Record<string, [string, string]> = {
@@ -46,7 +47,7 @@ export function BillsPage() {
 
   return (
     <>
-      <PageHeading title="Tudo no seu tempo." subtitle="Vencimentos organizados para o mês seguir sem surpresas." people
+      <PageHeading title="Tudo no seu tempo." subtitle="Contas fixas e faturas de cartão: os vencimentos do mês, sem surpresas." people
         action={<button type="button" className="button primary" onClick={() => setModal({ type: 'new' })}><Icon name="plus" />Nova conta</button>} />
       {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : t && (
         <>
@@ -55,6 +56,7 @@ export function BillsPage() {
             <StatCard label="Ainda a pagar" value={t.pending} color="#bd9a79" note={`${t.counts.pending} vencimentos para acompanhar`} />
             <StatCard label="Já está em dia" value={t.paid} color="#87a88c" note={`${t.counts.paid} contas pagas`} />
           </div>
+          <InvoicesDueSection month={month} />
           {q.data!.overdueFromPrevious.length > 0 && (
             <section className="card section-card table-card section-gap">
               <div className="card-head"><div><h2>Pendências de meses anteriores</h2><p>Pagar agora baixa a competência original e registra a saída na data do pagamento.</p></div></div>

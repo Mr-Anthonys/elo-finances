@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "archived": boolean,"created_at": string,"created_by_person_id": string,"household_id": string,"id": string,"indexer": string | null,"institution": string | null,"kind": string,"liquidity": string | null,"maturity_date": string | null,"name": string,"subtype": string
+                    "archived": boolean,"brand": string | null,"closing_day": number | null,"created_at": string,"created_by_person_id": string,"credit_limit": number | null,"due_day": number | null,"household_id": string,"id": string,"indexer": string | null,"institution": string | null,"kind": string,"liquidity": string | null,"maturity_date": string | null,"name": string,"subtype": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"created_at"?: string,"created_by_person_id": string,"household_id": string,"id"?: string,"indexer"?: string | null,"institution"?: string | null,"kind": string,"liquidity"?: string | null,"maturity_date"?: string | null,"name": string,"subtype": string
+                    "archived"?: boolean,"brand"?: string | null,"closing_day"?: number | null,"created_at"?: string,"created_by_person_id": string,"credit_limit"?: number | null,"due_day"?: number | null,"household_id": string,"id"?: string,"indexer"?: string | null,"institution"?: string | null,"kind": string,"liquidity"?: string | null,"maturity_date"?: string | null,"name": string,"subtype": string
                   }
                   Update: {
-                    "archived"?: boolean,"created_at"?: string,"created_by_person_id"?: string,"household_id"?: string,"id"?: string,"indexer"?: string | null,"institution"?: string | null,"kind"?: string,"liquidity"?: string | null,"maturity_date"?: string | null,"name"?: string,"subtype"?: string
+                    "archived"?: boolean,"brand"?: string | null,"closing_day"?: number | null,"created_at"?: string,"created_by_person_id"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"household_id"?: string,"id"?: string,"indexer"?: string | null,"institution"?: string | null,"kind"?: string,"liquidity"?: string | null,"maturity_date"?: string | null,"name"?: string,"subtype"?: string
                   }
                   Relationships: [
                     {
@@ -157,6 +157,50 @@ isOneToOne: false
       referencedColumns: ["household_id","id"]
     }
                   ]
+                },"card_purchases": {
+                  Row: {
+                    "card_account_id": string,"category_id": string | null,"created_at": string,"created_by_person_id": string,"description": string,"first_invoice_month": string,"household_id": string,"id": string,"installments": number,"purchase_date": string,"reversal_reason": string | null,"reversed_at": string | null,"scope": string,"status": string,"total_amount": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_account_id": string,"category_id"?: string | null,"created_at"?: string,"created_by_person_id": string,"description": string,"first_invoice_month": string,"household_id": string,"id"?: string,"installments": number,"purchase_date": string,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string,"total_amount": number
+                  }
+                  Update: {
+                    "card_account_id"?: string,"category_id"?: string | null,"created_at"?: string,"created_by_person_id"?: string,"description"?: string,"first_invoice_month"?: string,"household_id"?: string,"id"?: string,"installments"?: number,"purchase_date"?: string,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string,"total_amount"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_purchases_household_id_card_account_id_fkey"
+      columns: ["household_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_card_account_id_fkey"
+      columns: ["household_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "v_accounts"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_category_id_fkey"
+      columns: ["household_id","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_created_by_person_id_fkey"
+      columns: ["household_id","created_by_person_id"]
+isOneToOne: false
+      referencedRelation: "household_people"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "archived": boolean,"created_at": string,"essential": boolean,"household_id": string,"icon": string,"id": string,"kind": string,"name": string
@@ -179,14 +223,14 @@ isOneToOne: false
                   ]
                 },"financial_events": {
                   Row: {
-                    "account_id": string,"amount": number,"auth_user_id": string | null,"beneficiary_person_id": string | null,"bill_occurrence_id": string | null,"category_id": string | null,"competence": string | null,"counter_account_id": string | null,"created_at": string,"created_by_person_id": string,"description": string,"details": NonNullable<Json>,"event_date": string,"goal_id": string | null,"household_id": string,"id": string,"kind": string,"payroll_id": string | null,"reversal_of": string | null,"reversal_reason": string | null,"reversed_at": string | null,"scope": string,"status": string
+                    "account_id": string,"amount": number,"auth_user_id": string | null,"beneficiary_person_id": string | null,"bill_occurrence_id": string | null,"card_purchase_id": string | null,"category_id": string | null,"competence": string | null,"counter_account_id": string | null,"created_at": string,"created_by_person_id": string,"description": string,"details": NonNullable<Json>,"event_date": string,"goal_id": string | null,"household_id": string,"id": string,"installment_count": number | null,"installment_number": number | null,"invoice_month": string | null,"kind": string,"payroll_id": string | null,"reversal_of": string | null,"reversal_reason": string | null,"reversed_at": string | null,"scope": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount": number,"auth_user_id"?: string | null,"beneficiary_person_id"?: string | null,"bill_occurrence_id"?: string | null,"category_id"?: string | null,"competence"?: string | null,"counter_account_id"?: string | null,"created_at"?: string,"created_by_person_id": string,"description": string,"details"?: NonNullable<Json>,"event_date": string,"goal_id"?: string | null,"household_id": string,"id"?: string,"kind": string,"payroll_id"?: string | null,"reversal_of"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string
+                    "account_id": string,"amount": number,"auth_user_id"?: string | null,"beneficiary_person_id"?: string | null,"bill_occurrence_id"?: string | null,"card_purchase_id"?: string | null,"category_id"?: string | null,"competence"?: string | null,"counter_account_id"?: string | null,"created_at"?: string,"created_by_person_id": string,"description": string,"details"?: NonNullable<Json>,"event_date": string,"goal_id"?: string | null,"household_id": string,"id"?: string,"installment_count"?: number | null,"installment_number"?: number | null,"invoice_month"?: string | null,"kind": string,"payroll_id"?: string | null,"reversal_of"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string
                   }
                   Update: {
-                    "account_id"?: string,"amount"?: number,"auth_user_id"?: string | null,"beneficiary_person_id"?: string | null,"bill_occurrence_id"?: string | null,"category_id"?: string | null,"competence"?: string | null,"counter_account_id"?: string | null,"created_at"?: string,"created_by_person_id"?: string,"description"?: string,"details"?: NonNullable<Json>,"event_date"?: string,"goal_id"?: string | null,"household_id"?: string,"id"?: string,"kind"?: string,"payroll_id"?: string | null,"reversal_of"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string
+                    "account_id"?: string,"amount"?: number,"auth_user_id"?: string | null,"beneficiary_person_id"?: string | null,"bill_occurrence_id"?: string | null,"card_purchase_id"?: string | null,"category_id"?: string | null,"competence"?: string | null,"counter_account_id"?: string | null,"created_at"?: string,"created_by_person_id"?: string,"description"?: string,"details"?: NonNullable<Json>,"event_date"?: string,"goal_id"?: string | null,"household_id"?: string,"id"?: string,"installment_count"?: number | null,"installment_number"?: number | null,"invoice_month"?: string | null,"kind"?: string,"payroll_id"?: string | null,"reversal_of"?: string | null,"reversal_reason"?: string | null,"reversed_at"?: string | null,"scope"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -200,6 +244,18 @@ isOneToOne: false
       columns: ["household_id","bill_occurrence_id"]
 isOneToOne: false
       referencedRelation: "v_bill_occurrences"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "financial_events_card_purchase_fk"
+      columns: ["household_id","card_purchase_id"]
+isOneToOne: false
+      referencedRelation: "card_purchases"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "financial_events_card_purchase_fk"
+      columns: ["household_id","card_purchase_id"]
+isOneToOne: false
+      referencedRelation: "v_card_purchases"
       referencedColumns: ["household_id","id"]
     },{
       foreignKeyName: "financial_events_goal_fk"
@@ -646,7 +702,7 @@ isOneToOne: false
           Views: {
             "v_accounts": {
                   Row: {
-                    "allocated": string | null,"archived": boolean,"balance": string | null,"balance_today": string | null,"created_at": string,"household_id": string,"id": string,"indexer": string | null,"institution": string | null,"kind": string,"last_valuation_date": string | null,"last_valuation_source": string | null,"liquidity": string | null,"maturity_date": string | null,"name": string,"net_contributed": string | null,"subtype": string
+                    "allocated": string | null,"archived": boolean,"balance": string | null,"balance_today": string | null,"brand": string | null,"closing_day": number | null,"created_at": string,"credit_limit": string | null,"due_day": number | null,"household_id": string,"id": string,"indexer": string | null,"institution": string | null,"kind": string,"last_valuation_date": string | null,"last_valuation_source": string | null,"liquidity": string | null,"maturity_date": string | null,"name": string,"net_contributed": string | null,"subtype": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -750,6 +806,44 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "household_people"
       referencedColumns: ["household_id","id"]
+    }
+                  ]
+                },"v_card_purchases": {
+                  Row: {
+                    "card_account_id": string,"card_name": string,"category_icon": string | null,"category_id": string | null,"category_name": string | null,"created_at": string,"created_by_person_id": string,"description": string,"first_invoice_month": string | null,"household_id": string,"id": string,"installments": number,"purchase_date": string,"reversal_reason": string | null,"scope": string,"status": string,"total_amount": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "card_purchases_household_id_card_account_id_fkey"
+      columns: ["household_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_card_account_id_fkey"
+      columns: ["household_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "v_accounts"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_category_id_fkey"
+      columns: ["household_id","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_created_by_person_id_fkey"
+      columns: ["household_id","created_by_person_id"]
+isOneToOne: false
+      referencedRelation: "household_people"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "card_purchases_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
     }
                   ]
                 },"v_goals": {
@@ -864,7 +958,7 @@ isOneToOne: false
                   ]
                 },"v_transactions": {
                   Row: {
-                    "account_id": string,"account_name": string | null,"amount": string | null,"beneficiary_person_id": string | null,"bill_occurrence_id": string | null,"category_icon": string | null,"category_id": string | null,"category_name": string | null,"competence": string | null,"counter_account_id": string | null,"counter_account_name": string | null,"created_at": string,"created_by_person_id": string,"description": string,"details": NonNullable<Json>,"event_date": string,"goal_id": string | null,"household_id": string,"id": string,"kind": string,"payroll_id": string | null,"reversal_of": string | null,"reversal_reason": string | null,"scope": string,"status": string
+                    "account_id": string,"account_kind": string | null,"account_name": string | null,"amount": string | null,"beneficiary_person_id": string | null,"bill_occurrence_id": string | null,"card_purchase_id": string | null,"category_icon": string | null,"category_id": string | null,"category_name": string | null,"competence": string | null,"counter_account_id": string | null,"counter_account_name": string | null,"created_at": string,"created_by_person_id": string,"description": string,"details": NonNullable<Json>,"event_date": string,"goal_id": string | null,"household_id": string,"id": string,"installment_count": number | null,"installment_number": number | null,"invoice_month": string | null,"kind": string,"payroll_id": string | null,"reversal_of": string | null,"reversal_reason": string | null,"scope": string,"status": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -879,6 +973,18 @@ isOneToOne: false
       columns: ["household_id","bill_occurrence_id"]
 isOneToOne: false
       referencedRelation: "v_bill_occurrences"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "financial_events_card_purchase_fk"
+      columns: ["household_id","card_purchase_id"]
+isOneToOne: false
+      referencedRelation: "card_purchases"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "financial_events_card_purchase_fk"
+      columns: ["household_id","card_purchase_id"]
+isOneToOne: false
+      referencedRelation: "v_card_purchases"
       referencedColumns: ["household_id","id"]
     },{
       foreignKeyName: "financial_events_goal_fk"
@@ -975,6 +1081,12 @@ isOneToOne: false
 "cancel_payroll":
 { Args: { "p_id": string,"p_person": string }; Returns: Json
                            },
+"card_first_invoice_preview":
+{ Args: { "p_closing": number,"p_due": number,"p_purchase": string }; Returns: Json
+                           },
+"card_invoices":
+{ Args: { "p_card"?: string,"p_from": string,"p_to": string }; Returns: Json
+                           },
 "complete_onboarding":
 { Args: { "p": Json }; Returns: Json
                            },
@@ -982,6 +1094,12 @@ isOneToOne: false
 { Args: { "p": Json,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
 "create_bill_rule":
+{ Args: { "p": Json,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
+                           },
+"create_card_purchase":
+{ Args: { "p": Json,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
+                           },
+"create_credit_card":
 { Args: { "p": Json,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
 "create_transaction":
@@ -999,11 +1117,17 @@ isOneToOne: false
 "pay_bill_occurrence":
 { Args: { "p": Json,"p_id": string,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
+"pay_card_invoice":
+{ Args: { "p": Json,"p_card": string,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
+                           },
 "receive_payroll":
 { Args: { "p": Json,"p_id": string,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
 "record_valuation":
 { Args: { "p": Json,"p_account": string,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
+                           },
+"reverse_card_purchase":
+{ Args: { "p_id": string,"p_idempotency_key": string,"p_person": string,"p_reason": string,"p_request_hash": string }; Returns: Json
                            },
 "reverse_transaction":
 { Args: { "p_id": string,"p_idempotency_key": string,"p_person": string,"p_reason": string,"p_request_hash": string }; Returns: Json

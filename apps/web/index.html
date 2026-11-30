@@ -3,10 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#7661db" />
+    <meta name="theme-color" content="#0e0d15" />
     <meta name="description" content="Elo: um espaço para organizar o dinheiro, cuidar do presente e realizar os planos do casal." />
     <title>Elo — Finanças a dois</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Aplica o tema antes do React (evita piscar o claro). Padrão: escuro.
+      try { document.documentElement.dataset.theme = localStorage.getItem("elo-theme") === "light" ? "light" : "dark"; }
+      catch { document.documentElement.dataset.theme = "dark"; }
+    </script>
   </head>
   <body>
     <div id="root"></div>

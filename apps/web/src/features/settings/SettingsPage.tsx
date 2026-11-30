@@ -92,7 +92,7 @@ function CoupleTab() {
 }
 
 function PrefsTab() {
-  const { animations, hideValues, setAnimations, setHideValues, systemReducedMotion } = usePrefs();
+  const { animations, hideValues, setAnimations, setHideValues, systemReducedMotion, theme, setTheme } = usePrefs();
   const { household } = useHousehold();
   const save = useSave();
   const p = household.preferences;
@@ -100,6 +100,10 @@ function PrefsTab() {
     <div className="two-grid">
       <section className="card settings-profile">
         <h2>Do seu jeito</h2>
+        <div className="settings-row">
+          <div><strong>Tema escuro</strong><p>Fundo escuro com letras de alto contraste. Desligado = tema claro.</p></div>
+          <button type="button" className={`switch ${theme === 'dark' ? 'active' : ''}`} role="switch" aria-checked={theme === 'dark'} aria-label="Tema escuro" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        </div>
         <div className="settings-row">
           <div><strong>Movimento e animações</strong><p>{systemReducedMotion ? 'O sistema pede movimento reduzido: as animações ficam desligadas.' : 'Carteira em 3D, gráficos e transições suaves.'}</p></div>
           <button type="button" className={`switch ${animations ? 'active' : ''}`} role="switch" aria-checked={animations} aria-label="Animações" disabled={systemReducedMotion} onClick={() => setAnimations(!animations)} />

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { useRef } from 'react';
 import type {
   AccountDTO, BillOccurrenceDTO, BillRuleDTO, CategoryDTO, DashboardDTO, GoalDTO, InsightDTO, MarketIndicatorDTO, MeDTO,
-  Page, PayrollDTO, SalaryContractDTO, TransactionDTO,
+  Page, PayrollDTO, SalaryContractDTO, TransactionDTO, CardInvoiceDTO, CardPurchaseDTO, CardSummaryDTO,
 } from '@elo/shared/types';
 import type { Holiday } from '@elo/shared/dates';
 import { api, newKey } from '../lib/api';
@@ -16,7 +16,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 
 export const useMe = (enabled = true) => useQuery({ queryKey: ['me'], queryFn: () => api<MeDTO>('GET', '/me'), enabled, staleTime: 60_000 });
 
-export type DashboardData = DashboardDTO & { upcomingCount: number };
+export type DashboardData = DashboardDTO & { upcomingCount: number; upcomingInvoices: CardInvoiceDTO[] };
 export const useDashboard = (month: string, person: string | null) =>
   useQuery({ queryKey: ['fin', 'dashboard', month, person], queryFn: () => api<DashboardData>('GET', `/dashboard${qs({ month, person })}`), placeholderData: keepPreviousData });
 
@@ -24,7 +24,7 @@ export interface TxFilters { month?: string; kind?: string; person?: string | nu
 export const useTransactions = (f: TxFilters) =>
   useQuery({ queryKey: ['fin', 'transactions', f], queryFn: () => api<Page<TransactionDTO>>('GET', `/transactions${qs({ ...f })}`), placeholderData: keepPreviousData });
 
-export interface AccountsData { items: AccountDTO[]; totals: { available: string; invested: string; tracked: string; netContributed: string; allocated: string } }
+export interface AccountsData { items: AccountDTO[]; totals: { available: string; invested: string; tracked: string; netContributed: string; allocated: string; cardDebt: string } }
 export const useAccounts = (archived = false) => useQuery({ queryKey: ['fin', 'accounts', archived], queryFn: () => api<AccountsData>('GET', `/accounts${archived ? '?archived=true' : ''}`) });
 export const useAccountHistory = (id: string | null) =>
   useQuery({ queryKey: ['fin', 'account-history', id], queryFn: () => api<Array<TransactionDTO & { marketValue: string | null }>>('GET', `/accounts/${id}/history`), enabled: !!id });
@@ -73,3 +73,14 @@ export function useFinancialMutation<TVars, TRes = unknown>(fn: (vars: TVars, ke
   });
   return m;
 }
+
+// ---------- Cartões ----------
+export const useCards = () => useQuery({ queryKey: ['fin', 'cards'], queryFn: () => api<{ items: CardSummaryDTO[] }>('GET', '/cards') });
+export const useCardInvoices = (cardId: string | null) =>
+  useQuery({ queryKey: ['fin', 'card-invoices', cardId], queryFn: () => api<CardInvoiceDTO[]>('GET', `/cards/${cardId}/invoices`), enabled: !!cardId });
+export const useInvoicesRange = (from: string, to: string) =>
+  useQuery({ queryKey: ['fin', 'invoices', from, to], queryFn: () => api<CardInvoiceDTO[]>('GET', `/cards/invoices?from=${from}&to=${to}`) });
+export const useInvoiceItems = (cardId: string | null, month: string | null) =>
+  useQuery({ queryKey: ['fin', 'invoice-items', cardId, month], queryFn: () => api<TransactionDTO[]>('GET', `/cards/${cardId}/invoices/${month}/items`), enabled: !!cardId && !!month });
+export const useCardPurchases = (cardId?: string) =>
+  useQuery({ queryKey: ['fin', 'card-purchases', cardId ?? 'all'], queryFn: () => api<CardPurchaseDTO[]>('GET', `/cards/purchases${cardId ? `?cardId=${cardId}` : ''}`) });

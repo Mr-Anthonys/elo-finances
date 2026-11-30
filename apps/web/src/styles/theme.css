@@ -1,0 +1,167 @@
+/* =============================================================================
+   Temas: escuro (padrão) e claro de alto contraste.
+   O CSS do protótipo usa cores fixas e baixo contraste; esta camada redefine
+   superfícies, textos e bordas por tokens. Carregada DEPOIS de prototype.css/app.css.
+   ============================================================================= */
+
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0e0d15; --card:#181622; --card-2:#201d2d; --card-3:#2a2639;
+  --ink:#f4f2fb; --text-2:#d6d1e6; --text-3:#aea7c3; --text-4:#8d86a3;
+  --line:#2c2840; --line-2:#3a3552;
+  --purple:#a08cff; --purple-strong:#8b74f5; --purple-ink:#c9bdff; --soft:#2b2346;
+  --green:#5fd0a6; --green-soft:#16352c; --red:#ff8f8c; --red-soft:#3b1f25; --amber:#f2c27d; --amber-soft:#3a2d18; --info:#8fb6ff; --info-soft:#1d2a44;
+  --shadow:0 8px 30px #0006; --overlay:#06050bcc;
+  --chart-grid:#2c2840;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f3f4f9; --card:#ffffff; --card-2:#f6f4fb; --card-3:#ece8f6;
+  --ink:#1c1a28; --text-2:#3f3a50; --text-3:#5f5873; --text-4:#7a7390;
+  --line:#e2dfeb; --line-2:#d3cee2;
+  --purple:#6a53d6; --purple-strong:#5a43c7; --purple-ink:#4f3bb3; --soft:#ece7fd;
+  --green:#1f7a5f; --green-soft:#e3f4ec; --red:#b23b3e; --red-soft:#fbe9e9; --amber:#8a5a12; --amber-soft:#fbf0dc; --info:#2f5aa8; --info-soft:#e7eefb;
+  --shadow:0 6px 24px #2a1f4a10; --overlay:#1d1630a6;
+  --chart-grid:#e6e3ee;
+}
+
+/* ---------- Base ---------- */
+:root[data-theme]{color:var(--ink);background:var(--bg)}
+:root[data-theme] body{background:var(--bg);color:var(--ink)}
+:root[data-theme] button:focus-visible,:root[data-theme] a:focus-visible{outline:3px solid var(--purple)}
+:root[data-theme] input:focus,:root[data-theme] select:focus,:root[data-theme] textarea:focus{outline:2px solid var(--purple)}
+
+/* Superfícies */
+:root[data-theme] .card,:root[data-theme] .sidebar,:root[data-theme] .topbar,:root[data-theme] .modal,
+:root[data-theme] .login-form-area,:root[data-theme] .login-page{background:var(--card);border-color:var(--line)}
+:root[data-theme] .shell,:root[data-theme] .content{background:var(--bg)}
+:root[data-theme] .card{box-shadow:var(--shadow)}
+:root[data-theme] .topbar,:root[data-theme] .sidebar,:root[data-theme] .side-bottom,:root[data-theme] .nav-divider,
+:root[data-theme] .salary-head,:root[data-theme] .plan-footer,:root[data-theme] .form-footer,:root[data-theme] .bill-total,
+:root[data-theme] .settings-row,:root[data-theme] .investment-row,:root[data-theme] .login-note,:root[data-theme] .goal-row,
+:root[data-theme] th,:root[data-theme] td,:root[data-theme] .history-list li,:root[data-theme] .top-people{border-color:var(--line)}
+:root[data-theme] .modal-backdrop,:root[data-theme] .menu-open .mobile-scrim{background:var(--overlay)}
+
+/* Textos principais */
+:root[data-theme] h1,:root[data-theme] h2,:root[data-theme] h3,:root[data-theme] .brand-name,:root[data-theme] .user-name,
+:root[data-theme] .goal-title,:root[data-theme] .transaction-name,:root[data-theme] .bill-info strong,:root[data-theme] .bill-amount,
+:root[data-theme] .investment-info h3,:root[data-theme] .investment-values strong,:root[data-theme] .plan-card h2,
+:root[data-theme] .advice-card h2,:root[data-theme] .salary-head h2,:root[data-theme] .salary-line.gross,:root[data-theme] .salary-line b,
+:root[data-theme] .modal-header h2,:root[data-theme] .login-box h2,:root[data-theme] .settings-row strong,:root[data-theme] .metric-value,
+:root[data-theme] .stat-card>strong,:root[data-theme] .plan-amount,:root[data-theme] .insight-hero h2,:root[data-theme] .insight-strip strong,
+:root[data-theme] .card-head h2,:root[data-theme] .allocation-row b,:root[data-theme] .goal-meta b,:root[data-theme] td,:root[data-theme] .amount,
+:root[data-theme] .person-tag,:root[data-theme] .history-list b,:root[data-theme] .data-used li b,:root[data-theme] .summary-box b,
+:root[data-theme] .field label,:root[data-theme] .article-body h3,:root[data-theme] .bill-date b,:root[data-theme] .choice-card strong,
+:root[data-theme] .top-people,:root[data-theme] .market-chip strong,:root[data-theme] .donut-center strong,:root[data-theme] .settings-profile h2,
+:root[data-theme] .bill-total strong,:root[data-theme] .preview-net strong,:root[data-theme] .salary-net b{color:var(--ink)}
+
+/* Textos secundários (mais legíveis que no protótipo) */
+:root[data-theme] .subtitle,:root[data-theme] .card-head p,:root[data-theme] .metric-head,:root[data-theme] .goal-meta,
+:root[data-theme] .bill-info small,:root[data-theme] .transaction-name small,:root[data-theme] .plan-card>p,:root[data-theme] .advice-card p,
+:root[data-theme] .notice,:root[data-theme] .salary-line,:root[data-theme] .investment-info p,:root[data-theme] .settings-profile p,
+:root[data-theme] .insight-hero p,:root[data-theme] .insight-strip p,:root[data-theme] .article-body,:root[data-theme] .fgts,
+:root[data-theme] .pay-date,:root[data-theme] .plan-footer small,:root[data-theme] .allocation-row,:root[data-theme] .empty,
+:root[data-theme] .state-box,:root[data-theme] .history-list li,:root[data-theme] .data-used li,:root[data-theme] .why,
+:root[data-theme] .choice-card,:root[data-theme] .modal-header p,:root[data-theme] .stat-card>p,:root[data-theme] .stat-card>small,
+:root[data-theme] .settings-row p,:root[data-theme] .login-box>p,:root[data-theme] .summary-box,:root[data-theme] .investment-values small,
+:root[data-theme] .bill-total,:root[data-theme] .metric-bottom,:root[data-theme] .market-chip,:root[data-theme] .market-chip p,
+:root[data-theme] .person-choice button,:root[data-theme] .preview-net,:root[data-theme] .salary-net,:root[data-theme] .field small,
+:root[data-theme] .user-caption,:root[data-theme] .breadcrumb,:root[data-theme] .donut-center small,:root[data-theme] .bill-amount small{color:var(--text-2)}
+:root[data-theme] th,:root[data-theme] .table-caption,:root[data-theme] .eyebrow,:root[data-theme] .context-caption,:root[data-theme] .footer,
+:root[data-theme] .nav-label,:root[data-theme] .brand-tag,:root[data-theme] .chart-subvalue,:root[data-theme] .legend-item,
+:root[data-theme] .demo-label,:root[data-theme] .bill-date small,:root[data-theme] .login-note,:root[data-theme] .advice-card .eyebrow{color:var(--text-3)}
+:root[data-theme] .icon-button{color:var(--text-3)}
+:root[data-theme] .icon-button:hover{background:var(--card-3);color:var(--ink)}
+
+/* Navegação lateral */
+:root[data-theme] .nav-item{color:var(--text-2)}
+:root[data-theme] .nav-item:hover{background:var(--card-2);color:var(--ink)}
+:root[data-theme] .nav-item.active{background:var(--soft);color:var(--purple-ink)}
+:root[data-theme] .nav-item.active:before{background:var(--purple)}
+:root[data-theme] .sidebar-note{background:var(--card-2);border-color:var(--line)}
+:root[data-theme] .sidebar-note p{color:var(--ink)}
+:root[data-theme] .sidebar-note small{color:var(--text-3)}
+
+/* Botões e controles */
+:root[data-theme] .primary{background:var(--purple-strong);color:#fff}
+:root[data-theme] .primary:hover{background:var(--purple)}
+:root[data-theme] .secondary,:root[data-theme] .small-control,:root[data-theme] .month-control,:root[data-theme] .insight-tabs button,
+:root[data-theme] .settings-tabs button,:root[data-theme] .insight-strip .button{background:var(--card-2);border:1px solid var(--line-2);color:var(--text-2)}
+:root[data-theme] .quiet{background:var(--soft);color:var(--purple-ink)}
+:root[data-theme] .danger{background:var(--red-soft);color:var(--red)}
+:root[data-theme] .text-button,:root[data-theme] .sidebar-note button,:root[data-theme] .balance-foot button{color:var(--purple-ink)}
+:root[data-theme] .insight-tabs button.active,:root[data-theme] .settings-tabs button[aria-selected=true]{background:var(--soft);color:var(--purple-ink);border-color:var(--purple)}
+:root[data-theme] .month-control select{color:var(--text-2)}
+:root[data-theme] .segmented,:root[data-theme] .type-choice{background:var(--card-3);border-color:var(--line)}
+:root[data-theme] .segmented button,:root[data-theme] .type-choice button{color:var(--text-2)}
+:root[data-theme] .segmented button.active,:root[data-theme] .type-choice button.active{background:var(--card);color:var(--ink);box-shadow:0 2px 6px #0003}
+:root[data-theme] .person-choice button,:root[data-theme] .choice-card{background:var(--card-2);border-color:var(--line-2)}
+:root[data-theme] .person-choice button.chosen,:root[data-theme] .choice-card.chosen{background:var(--soft);border-color:var(--purple);box-shadow:0 0 0 1px var(--purple);color:var(--ink)}
+:root[data-theme] .switch{background:var(--card-3)}
+:root[data-theme] .switch.active{background:var(--purple-strong)}
+
+/* Campos */
+:root[data-theme] .field{color:var(--text-2)}
+:root[data-theme] .field input,:root[data-theme] .field select,:root[data-theme] .field textarea,:root[data-theme] .search-box input,
+:root[data-theme] .toolbar select{background-color:var(--card-2);border-color:var(--line-2);color:var(--ink)}
+:root[data-theme] .field input::placeholder,:root[data-theme] .search-box input::placeholder{color:var(--text-4)}
+:root[data-theme] .field-error{color:var(--red)!important}
+:root[data-theme] .form-error,:root[data-theme] .auth-message.err{color:var(--red);background:var(--red-soft)}
+:root[data-theme] .auth-message.ok{color:var(--green);background:var(--green-soft)}
+:root[data-theme] .checkbox{color:var(--text-2)}
+
+/* Blocos suaves e realces */
+:root[data-theme] .notice,:root[data-theme] .summary-box,:root[data-theme] .data-used li,:root[data-theme] .bill-date,
+:root[data-theme] .market-chip,:root[data-theme] .fgts{background:var(--card-2);border-color:var(--line)}
+:root[data-theme] .why{background:var(--amber-soft);border-color:var(--amber);color:var(--ink)}
+:root[data-theme] .salary-net,:root[data-theme] .preview-net{background:var(--green-soft)}
+:root[data-theme] .salary-net b,:root[data-theme] .preview-net strong,:root[data-theme] .amount.positive{color:var(--green)}
+:root[data-theme] .amount.investment{color:var(--purple-ink)}
+:root[data-theme] .insight-strip,:root[data-theme] .insight-hero{background:linear-gradient(110deg,var(--card-2),var(--soft) 70%,var(--card-2));border-color:var(--line)}
+:root[data-theme] .insight-strip .insight-icon{background:var(--card);color:var(--purple-ink)}
+:root[data-theme] .progress{background:var(--card-3)}
+:root[data-theme] .progress>span{background:var(--purple)}
+:root[data-theme] .progress.green>span{background:var(--green)}
+:root[data-theme] .progress.peach>span{background:var(--amber)}
+:root[data-theme] .goal-icon,:root[data-theme] .category-icon,:root[data-theme] .metric-icon{background:var(--soft);color:var(--purple-ink)}
+:root[data-theme] .goal-icon.green,:root[data-theme] .category-icon.green,:root[data-theme] .metric-icon{background:var(--green-soft);color:var(--green)}
+:root[data-theme] .goal-icon.peach,:root[data-theme] .category-icon.peach,:root[data-theme] .metric-card.expense .metric-icon{background:var(--amber-soft);color:var(--amber)}
+:root[data-theme] .metric-card.expense .metric-icon{background:var(--red-soft);color:var(--red)}
+:root[data-theme] .metric-bottom strong{background:var(--green-soft);color:var(--green)}
+:root[data-theme] .metric-card.expense .metric-bottom strong{background:var(--red-soft);color:var(--red)}
+:root[data-theme] .pill{background:var(--soft);color:var(--purple-ink);font-size:12px;padding:5px 8px}
+:root[data-theme] .pill.success{background:var(--green-soft);color:var(--green)}
+:root[data-theme] .pill.warning{background:var(--amber-soft);color:var(--amber)}
+:root[data-theme] .pill.danger{background:var(--red-soft);color:var(--red)}
+:root[data-theme] .pill.info{background:var(--info-soft);color:var(--info)}
+:root[data-theme] .pill.muted{background:var(--card-3);color:var(--text-3)}
+:root[data-theme] .avatar{border-color:var(--card)}
+:root[data-theme] .donut:after{background:linear-gradient(var(--card-2),var(--card))}
+:root[data-theme] .skeleton{background:linear-gradient(90deg,var(--card-2) 0%,var(--card-3) 50%,var(--card-2) 100%);background-size:200% 100%}
+:root[data-theme] .chart-tooltip{background:var(--card-2);border-color:var(--line-2);color:var(--text-2)}
+:root[data-theme] .chart-tooltip strong{color:var(--green)}
+:root[data-theme] .recharts-cartesian-grid line{stroke:var(--chart-grid)}
+:root[data-theme] .recharts-wrapper .recharts-cartesian-axis-tick-value{fill:var(--text-3)}
+:root[data-theme] .toast{background:var(--card-3);color:var(--ink);border-color:var(--line-2)}
+:root[data-theme] .login-visual{background:linear-gradient(145deg,#4b3a99,#7b68d6)}
+
+/* Escuro: o cartão de saldo fica um pouco mais profundo */
+:root[data-theme=dark] .balance-card{background:linear-gradient(113deg,#4c3aa6 0%,#6a55cf 56%,#8a78e6 100%)}
+
+/* ---------- Tamanhos: letras mais visíveis ---------- */
+:root[data-theme] .card-head p,:root[data-theme] .goal-meta,:root[data-theme] .bill-info small,:root[data-theme] .transaction-name small,
+:root[data-theme] .table-caption,:root[data-theme] .metric-bottom,:root[data-theme] .context-caption,:root[data-theme] .footer,
+:root[data-theme] .balance-note,:root[data-theme] .balance-foot,:root[data-theme] .stat-card>p,:root[data-theme] .field small,
+:root[data-theme] .user-caption,:root[data-theme] .legend-item{font-size:13px}
+:root[data-theme] th{font-size:13px;font-weight:600}
+:root[data-theme] td,:root[data-theme] .transaction-name,:root[data-theme] .amount,:root[data-theme] .goal-title,
+:root[data-theme] .bill-info strong,:root[data-theme] .bill-amount,:root[data-theme] .nav-item{font-size:15px}
+:root[data-theme] .subtitle,:root[data-theme] .notice,:root[data-theme] .advice-card p,:root[data-theme] .plan-card>p{font-size:15px}
+:root[data-theme] .stat-card>small,:root[data-theme] .metric-head{font-size:14px;font-weight:550}
+:root[data-theme] .nav-label{font-size:12px;letter-spacing:1.4px}
+:root[data-theme] .button{font-size:14px}
+:root[data-theme] .eyebrow{font-size:13px}
+@media(max-width:760px){
+  :root[data-theme] td,:root[data-theme] .transaction-name,:root[data-theme] .amount{font-size:14px}
+  :root[data-theme] .metric-head{font-size:13px}
+}

@@ -10,6 +10,7 @@ import { bills } from './routes/bills.js';
 import { payroll } from './routes/payroll.js';
 import { goals } from './routes/goals.js';
 import { market } from './routes/market.js';
+import { cards } from './routes/cards.js';
 import { internalJobs } from './jobs/market-refresh.js';
 
 export const API_VERSION = '1.0.0';
@@ -33,6 +34,7 @@ export function createApp() {
   v1.route('/', payroll);
   v1.route('/', goals);
   v1.route('/', market);
+  v1.route('/', cards);
   app.route('/api/v1', v1);
 
   app.route('/api/internal/jobs', internalJobs);

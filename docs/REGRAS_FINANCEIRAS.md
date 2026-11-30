@@ -68,3 +68,14 @@ O tipo de transferência é **derivado das contas** (disponível→investimento 
 - Progresso usa o valor **coberto** (alocação × min(1, saldo/alocado da conta)). Queda de mercado aparece como insuficiência, sem inventar dinheiro.
 - Simulação padrão: retorno zero, (meta − coberto) ÷ meses até o prazo — sempre rotulada como simulação.
 - Dívidas: saldo, taxa/CET com unidade e prazo, só quando informados.
+
+## Cartões de crédito
+- Cartão = conta de **passivo** (`accounts.kind = credit_card`); saldo negativo = dívida (inclui parcelas futuras).
+- Fatura identificada pelo **mês do vencimento**. Vencimento = dia de vencimento no mês (ajustado a meses curtos). Fechamento = dia de fechamento no mesmo mês se vier antes do vencimento; senão, no mês anterior.
+- Compra entra na fatura cujo fechamento é **depois** da data da compra; comprar no dia do fechamento já vai para a seguinte (melhor dia de compra). Parcela k → fatura (primeira + k − 1). A mesma regra existe em TS e SQL; um teste compara 200 combinações.
+- Parcelas em centavos inteiros; a sobra do arredondamento vai na 1ª.
+- Cada parcela é uma **despesa no cartão** datada no vencimento da sua fatura → conta no orçamento do mês da fatura; o disponível não muda na compra.
+- **Pagamento de fatura** (`card_payment`): sai do disponível e abate a dívida; não é despesa. Pagamento parcial permitido; acima do saldo da fatura → 409.
+- Parcela não é estornada sozinha: estorna-se a compra inteira (todas as parcelas, inclusive futuras).
+- Patrimônio acompanhado = disponível + investimentos − dívida nos cartões. Compra acima do limite é registrada com aviso.
+- Dias de fechamento/vencimento não são editáveis depois do cadastro (definem as faturas já lançadas).

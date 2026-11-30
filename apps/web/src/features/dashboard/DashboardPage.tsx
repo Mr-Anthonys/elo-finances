@@ -104,10 +104,17 @@ export function DashboardPage() {
             </section>
             <section className="card section-card">
               <div className="card-head"><div><h2>Vem por aí</h2><p>Para já deixar tudo combinado.</p></div><button type="button" className="icon-button" onClick={() => navigate('/contas-fixas')} aria-label="Ver todas as contas fixas"><Icon name="calendar" /></button></div>
-              {d.upcoming.length ? (
+              {d.upcoming.length || d.upcomingInvoices.length ? (
                 <>
-                  {d.upcoming.slice(0, 3).map((o) => <BillRow key={o.id} o={o} />)}
-                  <div className="bill-total"><span>Total ainda a pagar ({d.upcomingCount} {d.upcomingCount === 1 ? 'conta' : 'contas'})</span><strong><Money value={d.upcomingTotal} /></strong></div>
+                  {d.upcomingInvoices.slice(0, 2).map((i) => (
+                    <div className="bill-row" key={`${i.cardId}-${i.month}`}>
+                      <div className="bill-date"><b>{i.due.slice(8)}</b><small>{monthShort(i.due)}</small></div>
+                      <div className="bill-info"><strong>Fatura {i.cardName}</strong><small>cartão · fatura de {monthLabel(i.month)}</small></div>
+                      <div className="bill-amount"><Money value={i.remaining} /><small>{i.status === 'vencida' ? 'Em atraso' : i.status === 'aberta' ? 'Aberta' : 'A pagar'}</small></div>
+                    </div>
+                  ))}
+                  {d.upcoming.slice(0, Math.max(1, 3 - d.upcomingInvoices.length)).map((o) => <BillRow key={o.id} o={o} />)}
+                  <div className="bill-total"><span>Total ainda a pagar ({d.upcomingCount + d.upcomingInvoices.length} {d.upcomingCount + d.upcomingInvoices.length === 1 ? 'item' : 'itens'})</span><strong><Money value={d.upcomingTotal} /></strong></div>
                 </>
               ) : <div className="empty"><Icon name="check" />Tudo em dia por aqui.<br />Um cuidado a menos para vocês.</div>}
             </section>

@@ -10,7 +10,8 @@
     "./payroll": "./src/payroll/index.ts",
     "./schemas": "./src/schemas/index.ts",
     "./insights": "./src/insights/index.ts",
-    "./types": "./src/types/index.ts"
+    "./types": "./src/types/index.ts",
+    "./cards": "./src/cards/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
