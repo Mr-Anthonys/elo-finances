@@ -362,3 +362,10 @@ export const deleteBillSchema = z.object({
   scope: z.enum(['this', 'future'], { error: 'Escolha o que excluir.' }),
   createdByPersonId: personRef,
 });
+
+/** Antecipar as últimas N parcelas para a fatura atual (valor menor = desconto do banco). */
+export const anticipateSchema = z.object({
+  count: z.coerce.number().int().min(1, 'Escolha quantas parcelas antecipar.').max(48),
+  amount: moneyPositive.optional().nullable(),
+  createdByPersonId: personRef,
+});

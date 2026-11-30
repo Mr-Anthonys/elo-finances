@@ -84,3 +84,11 @@ export const useInvoiceItems = (cardId: string | null, month: string | null) =>
   useQuery({ queryKey: ['fin', 'invoice-items', cardId, month], queryFn: () => api<TransactionDTO[]>('GET', `/cards/${cardId}/invoices/${month}/items`), enabled: !!cardId && !!month });
 export const useCardPurchases = (cardId?: string) =>
   useQuery({ queryKey: ['fin', 'card-purchases', cardId ?? 'all'], queryFn: () => api<CardPurchaseDTO[]>('GET', `/cards/purchases${cardId ? `?cardId=${cardId}` : ''}`) });
+
+export interface PurchaseInstallments {
+  purchase: CardPurchaseDTO;
+  currentInvoice: { month: string; closing: string; due: string };
+  items: Array<TransactionDTO & { anticipable: boolean }>;
+}
+export const usePurchaseInstallments = (id: string | null) =>
+  useQuery({ queryKey: ['fin', 'purchase-installments', id], queryFn: () => api<PurchaseInstallments>('GET', `/cards/purchases/${id}/installments`), enabled: !!id });

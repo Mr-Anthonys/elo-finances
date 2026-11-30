@@ -32,6 +32,10 @@
 - `supabase db push` no CI exige `--yes`.
 - `wrangler secret bulk` publica nova versão: smoke checks precisam aguardar a propagação.
 
+## Próximas funcionalidades (backlog)
+1. **Importar extrato bancário (OFX/CSV)** — upload em Lançamentos, prévia antes de gravar, conta/cartão de destino, quem incluiu, categorias sugeridas, deduplicação pelo identificador da transação (FITID) e conciliação com lançamentos existentes (ex.: conta fixa já paga). Sem custo e sem senha do banco. Testar com os formatos dos bancos usados pelo casal.
+2. **Conexão automática via Open Finance** (depois do item 1) — exige contratar um agregador credenciado (ex.: Pluggy, Belvo), consentimento explícito dos dois (LGPD), chave só no servidor, avaliação de custo. Nunca pedir/guardar senha do banco.
+
 ## Pendências conhecidas (não bloqueiam)
 - Adiantamento salarial não suportado (limitação exibida na tela).
 - Bundle principal ~800 kB (rotas já são lazy).

@@ -1078,6 +1078,9 @@ isOneToOne: false
             "allocate_goal":
 { Args: { "p": Json,"p_goal": string,"p_idempotency_key": string,"p_request_hash": string }; Returns: Json
                            },
+"anticipate_card_installments":
+{ Args: { "p": Json,"p_idempotency_key": string,"p_purchase": string,"p_request_hash": string }; Returns: Json
+                           },
 "cancel_payroll":
 { Args: { "p_id": string,"p_person": string }; Returns: Json
                            },

@@ -84,3 +84,10 @@ O tipo de transferência é **derivado das contas** (disponível→investimento 
 - **Só este mês**: a ocorrência some (`cancel_reason = deleted`); os outros meses seguem. Mês já pago não pode ser excluído — estorne o pagamento.
 - **Este mês e os próximos**: pendências desse mês em diante somem e a recorrência termina no mês anterior. Se for desde o 1º mês, a regra é excluída (`deleted_at`) e não gera mais ocorrências.
 - Ocorrências pagas (e suas despesas) sempre permanecem no histórico.
+
+## Antecipar parcelas do cartão
+- O casal escolhe quantas parcelas antecipar; vão as **últimas** que ainda estão em faturas futuras (como no app do banco).
+- Elas são estornadas e viram **um** lançamento na **fatura atual** (a que fecha depois de hoje), datado no vencimento dela.
+- Valor cobrado = soma das parcelas, ou menor se o banco deu desconto (a dívida e a despesa diminuem pelo desconto). Nunca acima da soma.
+- Parcelas da fatura atual ou de faturas fechadas não entram. As demais seguem nas faturas de sempre.
+- Estornar a compra depois desfaz também a antecipação.

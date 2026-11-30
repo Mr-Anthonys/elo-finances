@@ -25,7 +25,7 @@ test('cartão: cadastrar, comprar parcelado pelo "+", ver fatura e pagar', async
   await page.getByLabel('Cartão', { exact: true }).selectOption({ label: 'Cartão E2E · fecha dia 3, vence dia 10' });
   await page.getByLabel('Descrição').fill('TV parcelada');
   await page.getByLabel('Valor total (R$)').fill('1.000,00');
-  await page.getByLabel('Parcelas').selectOption('3');
+  await page.getByLabel('Parcelas', { exact: true }).selectOption('3');
   await page.getByLabel('Data da compra').fill('2026-11-30');
   await expect(modal.getByText('1ª fatura: dezembro 2026')).toBeVisible();
   await expect(modal.getByText('1/3: R$ 333,34')).toBeVisible();

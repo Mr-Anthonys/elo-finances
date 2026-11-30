@@ -123,3 +123,69 @@ describe('isolamento', () => {
     expect(direct.data).toEqual([]);
   });
 });
+
+describe('antecipar parcelas', () => {
+  let A: Couple;
+  let cardA: string;
+  let today: string;
+  beforeAll(async () => {
+    A = await createCouple('antec', '5000.00', '2026-01-01');
+    today = (await A.api('GET', '/api/v1/me')).body.today;
+    cardA = (await A.api('POST', '/api/v1/cards', { name: 'Roxinho', closingDay: 3, dueDay: 10, createdByPersonId: A.p1 })).body.id;
+  }, 30_000);
+
+  it('antecipa as ÚLTIMAS parcelas para a fatura atual, sem mudar a dívida', async () => {
+    const p = await purchase(A, cardA, '1000.00', 10, today);
+    const current = firstInvoice(today, 3, 10);
+    const before = (await A.api('GET', '/api/v1/cards')).body.items[0].debt;
+    const list = await A.api('GET', `/api/v1/cards/purchases/${p.body.id}/installments`);
+    expect(list.body.currentInvoice.month).toBe(current.month);
+    expect(list.body.items.filter((i: { anticipable: boolean }) => i.anticipable)).toHaveLength(9); // a 1ª já está na fatura atual
+
+    const r = await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, { count: 3, createdByPersonId: A.p2 });
+    expect(r.status).toBe(201);
+    expect(r.body.installments).toEqual([8, 9, 10]);
+    expect(r.body.invoiceMonth).toBe(current.month);
+    expect(r.body.charged).toBe('300.00');
+    expect((await A.api('GET', '/api/v1/cards')).body.items[0].debt).toBe(before);
+
+    const inv = await A.api('GET', `/api/v1/cards/${cardA}/invoices?from=${current.month}&to=${current.month}`);
+    expect(inv.body[0].total).toBe('400.00'); // parcela 1 + 3 antecipadas
+    const after = await A.api('GET', `/api/v1/cards/purchases/${p.body.id}/installments`);
+    expect(after.body.items.filter((i: { anticipable: boolean }) => i.anticipable).map((i: { installmentNumber: number }) => i.installmentNumber)).toEqual([2, 3, 4, 5, 6, 7]);
+  });
+
+  it('desconto do banco reduz a dívida e a despesa', async () => {
+    const p = await purchase(A, cardA, '600.00', 6, today);
+    const before = (await A.api('GET', '/api/v1/cards')).body.items[0].debt;
+    const r = await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, { count: 2, amount: '180.00', createdByPersonId: A.p1 });
+    expect(r.body.discount).toBe('20.00');
+    const after = (await A.api('GET', '/api/v1/cards')).body.items[0].debt;
+    expect(Number(before) - Number(after)).toBeCloseTo(20, 2);
+  });
+
+  it('não antecipa mais do que as parcelas futuras nem cobra acima da soma', async () => {
+    const p = await purchase(A, cardA, '300.00', 3, today);
+    expect((await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, { count: 3, createdByPersonId: A.p1 })).status).toBe(422);
+    expect((await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, { count: 2, amount: '999.00', createdByPersonId: A.p1 })).status).toBe(422);
+  });
+
+  it('retry não antecipa duas vezes; estornar a compra desfaz tudo', async () => {
+    const p = await purchase(A, cardA, '500.00', 5, today);
+    const key = idem();
+    const body = { count: 2, createdByPersonId: A.p1 };
+    const r1 = await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, body, { key });
+    const r2 = await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, body, { key });
+    expect(r2.body.id).toBe(r1.body.id);
+    const debtBefore = Number((await A.api('GET', '/api/v1/cards')).body.items[0].debt);
+    await A.api('POST', `/api/v1/cards/purchases/${p.body.id}/reverse`, { createdByPersonId: A.p1, reason: 'devolvido' });
+    const debtAfter = Number((await A.api('GET', '/api/v1/cards')).body.items[0].debt);
+    expect(debtBefore - debtAfter).toBeCloseTo(500, 2);
+  });
+
+  it('outro casal não antecipa', async () => {
+    const p = await purchase(A, cardA, '200.00', 2, today);
+    const B = await createCouple('antec-b');
+    expect((await B.api('POST', `/api/v1/cards/purchases/${p.body.id}/anticipate`, { count: 1, createdByPersonId: B.p1 })).status).toBe(404);
+  });
+});

@@ -9,11 +9,13 @@ import { PageHeading } from '../../components/AppShell';
 import { Icon } from '../../components/Icon';
 import { EmptyState, ErrorState, Field, FormFooter, LoadingState, Modal, Money, PersonChoice, PersonTag } from '../../components/ui';
 import { WalletTabs } from '../wallet/WalletTabs';
+import { AnticipateModal } from './AnticipateModal';
 import { CardPurchaseModal, CreditCardModal, InvoiceItemsModal, PayInvoiceModal, STATUS_PILL, shortMonth } from './CardModals';
 
 type ModalState =
   | { type: 'card' } | { type: 'purchase'; cardId?: string } | { type: 'pay'; invoice: CardInvoiceDTO }
-  | { type: 'items'; invoice: CardInvoiceDTO } | { type: 'invoices'; card: CardSummaryDTO } | { type: 'reverse'; purchase: CardPurchaseDTO };
+  | { type: 'items'; invoice: CardInvoiceDTO } | { type: 'invoices'; card: CardSummaryDTO } | { type: 'reverse'; purchase: CardPurchaseDTO }
+  | { type: 'anticipate'; purchase: CardPurchaseDTO };
 
 export function CardsPage() {
   const q = useCards();
@@ -58,7 +60,7 @@ export function CardsPage() {
                           <td className="hide-mobile"><PersonTag personId={p.createdByPersonId} /></td>
                           <td>{p.installments === 1 ? 'À vista' : `${p.installments}x`}</td>
                           <td className="amount"><Money value={p.totalAmount} /></td>
-                          <td><span className="row-actions"><button type="button" className="icon-button" onClick={() => setModal({ type: 'reverse', purchase: p })} aria-label={`Estornar ${p.description}`}><Icon name="undo" /></button></span></td>
+                          <td><span className="row-actions">{p.installments > 1 && <button type="button" className="button quiet" style={{ fontSize: 13, minHeight: 34, padding: '8px 11px' }} onClick={() => setModal({ type: 'anticipate', purchase: p })} aria-label={`Antecipar parcelas de ${p.description}`}><Icon name="clock" />Antecipar</button>}<button type="button" className="icon-button" onClick={() => setModal({ type: 'reverse', purchase: p })} aria-label={`Estornar ${p.description}`}><Icon name="undo" /></button></span></td>
                         </tr>
                       ))}
                     </tbody>
@@ -78,6 +80,7 @@ export function CardsPage() {
       {modal?.type === 'pay' && <PayInvoiceModal invoice={modal.invoice} onClose={() => setModal(null)} />}
       {modal?.type === 'items' && <InvoiceItemsModal invoice={modal.invoice} onClose={() => setModal(null)} onPay={() => setModal({ type: 'pay', invoice: modal.invoice })} />}
       {modal?.type === 'invoices' && <InvoicesModal card={modal.card} onClose={() => setModal(null)} onOpen={(inv) => setModal({ type: 'items', invoice: inv })} />}
+      {modal?.type === 'anticipate' && <AnticipateModal purchase={modal.purchase} onClose={() => setModal(null)} />}
       {modal?.type === 'reverse' && <ReversePurchaseModal purchase={modal.purchase} onClose={() => setModal(null)} />}
     </>
   );

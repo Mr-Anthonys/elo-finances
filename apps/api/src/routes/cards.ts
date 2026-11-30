@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import Decimal from 'decimal.js';
-import { creditCardSchema, cardPurchaseSchema, payInvoiceSchema, reverseSchema, yearMonth } from '@elo/shared/schemas';
-import { invoiceStatus } from '@elo/shared/cards';
+import { creditCardSchema, cardPurchaseSchema, payInvoiceSchema, reverseSchema, anticipateSchema, yearMonth } from '@elo/shared/schemas';
+import { firstInvoice, invoiceStatus } from '@elo/shared/cards';
 import { addMonths, monthOf } from '@elo/shared/dates';
 import { money, percent } from '@elo/shared/money';
 import type { CardInvoiceDTO, CardPurchaseDTO, CardSummaryDTO } from '@elo/shared/types';
@@ -116,5 +116,31 @@ cards.post('/cards/:id/pay', async (c) => {
   const body = await parseBody(c, payInvoiceSchema);
   const { key, hash } = await idempotency(c, body);
   const res = unwrap(await c.get('db').rpc('pay_card_invoice', { p_card: id, p: body, p_idempotency_key: key, p_request_hash: hash }));
+  return c.json(res, res.replayed ? 200 : 201);
+});
+
+/** Parcelas de uma compra, com a fatura atual e quais podem ser antecipadas. */
+cards.get('/cards/purchases/:id/installments', async (c) => {
+  const id = uuidParam(c);
+  const ctx = await householdCtx(c);
+  const db = c.get('db');
+  const purchase = unwrap(await db.from('v_card_purchases').select('*').eq('id', id).maybeSingle());
+  if (!purchase) return c.json({ error: { code: 'not_found', message: 'Compra não encontrada.', correlationId: c.get('correlationId') } }, 404);
+  const card = unwrap(await db.from('v_accounts').select('closing_day,due_day').eq('id', purchase.card_account_id).single());
+  const current = firstInvoice(ctx.today, card.closing_day, card.due_day);
+  const rows = unwrap(await db.from('v_transactions').select(TX_COLUMNS).eq('card_purchase_id', id).eq('kind', 'expense')
+    .order('invoice_month').order('installment_number'));
+  const items = rows.map(toTransaction).map((t) => ({
+    ...t,
+    anticipable: t.status === 'confirmed' && t.installmentNumber !== null && (t.invoiceMonth ?? '') > current.month,
+  }));
+  return c.json({ purchase: toPurchase(purchase), currentInvoice: current, items });
+});
+
+cards.post('/cards/purchases/:id/anticipate', async (c) => {
+  const id = uuidParam(c);
+  const body = await parseBody(c, anticipateSchema);
+  const { key, hash } = await idempotency(c, body);
+  const res = unwrap(await c.get('db').rpc('anticipate_card_installments', { p_purchase: id, p: body, p_idempotency_key: key, p_request_hash: hash }));
   return c.json(res, res.replayed ? 200 : 201);
 });
