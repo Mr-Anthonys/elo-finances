@@ -1,0 +1,1 @@
+-- Seed local: vazio de propósito. Dados de demonstração: pnpm seed:demo (conta isolada).

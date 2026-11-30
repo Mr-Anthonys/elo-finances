@@ -1,0 +1,40 @@
+{
+  "name": "elo",
+  "private": true,
+  "type": "module",
+  "description": "Elo — Finanças a dois",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "dev:web": "pnpm --filter @elo/web dev",
+    "dev:api": "pnpm --filter @elo/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test",
+    "test:unit": "pnpm --filter @elo/shared test",
+    "test:integration": "pnpm --filter @elo/api test:integration",
+    "test:e2e": "playwright test",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local --schema public > packages/shared/src/types/database.ts",
+    "db:test": "supabase test db",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "env:local": "node scripts/write-local-env.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "supabase": "3.4.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

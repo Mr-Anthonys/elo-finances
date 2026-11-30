@@ -1,0 +1,27 @@
+{
+  "name": "@elo/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 4000 --ip 127.0.0.1",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+  },
+  "dependencies": {
+    "@elo/shared": "workspace:*",
+    "@supabase/supabase-js": "2.119.2",
+    "hono": "4.13.22",
+    "zod": "4.6.7",
+    "decimal.js": "10.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.168.0"
+  }
+}

@@ -1,0 +1,111 @@
+name: CI
+
+# Validação de PRs e commits. Também é chamada pelo deploy de produção
+# (workflow_call), para que a publicação dependa EXATAMENTE das mesmas checagens.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  checks:
+    name: Lint, tipos, testes, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: pnpm/action-setup@v6.1.1 # versão lida de "packageManager" no package.json
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Testes de domínio (dinheiro, datas, folha, orientações)
+        run: pnpm --filter @elo/shared test
+
+      - name: Testes unitários da API
+        run: pnpm --filter @elo/api test
+
+      - name: Supabase local (Docker do runner)
+        run: pnpm exec supabase start
+
+      - name: Gerar variáveis locais a partir do Supabase do CI
+        run: pnpm env:local
+
+      - name: Banco — pgTAP (estrutura de RLS e privilégios)
+        run: pnpm exec supabase test db
+
+      - name: API — integração e RLS com dois casais
+        run: pnpm --filter @elo/api test:integration
+
+      - name: Tipos gerados conferem com o schema
+        run: |
+          pnpm exec supabase gen types typescript --local --schema public > /tmp/database.ts
+          diff -q /tmp/database.ts packages/shared/src/types/database.ts || (echo "::error::Tipos desatualizados. Rode pnpm db:types" && exit 1)
+
+      - name: Build do frontend (valores públicos de CI)
+        working-directory: apps/web
+        env:
+          VITE_APP_ENV: ci
+          VITE_APP_URL: http://localhost:4173
+          VITE_API_URL: http://127.0.0.1:4000
+          VITE_SUPABASE_URL: http://127.0.0.1:55321
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+        run: pnpm build
+
+      - name: Nenhum segredo no bundle
+        run: node scripts/check-bundle-secrets.mjs apps/web/dist
+
+      - name: Build dos Workers (dry-run, sem publicar)
+        run: |
+          pnpm --filter @elo/api exec wrangler deploy --dry-run --env production --outdir dist
+          pnpm --filter @elo/web exec wrangler deploy --dry-run --env production
+
+      - name: E2E — subir API e frontend locais
+        run: |
+          (cd apps/api && pnpm exec wrangler dev --port 4000 --ip 127.0.0.1 > /tmp/api.log 2>&1 &)
+          (cd apps/web && pnpm exec vite --port 5173 --strictPort > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4000/health && curl -sf http://localhost:5173/ > /dev/null && break; sleep 2; done
+
+      - name: E2E — Playwright (jornada, responsividade, acessibilidade)
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+        env:
+          CI: 'true'
+
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+      - name: Parar Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup || true

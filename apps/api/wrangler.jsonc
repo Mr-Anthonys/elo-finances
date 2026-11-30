@@ -1,0 +1,49 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Worker da API (Hono). Ambientes: (padrão) = desenvolvimento local,
+  // "staging" = homologação/preview, "production" = produção.
+  // vars/ratelimits NÃO são herdados entre ambientes: cada um declara os seus.
+  // Segredos (SUPABASE_SECRET_KEY, CRON_SECRET) NUNCA ficam aqui:
+  //   local: apps/api/.dev.vars · remoto: `wrangler secret put` (feito pelo workflow).
+  "name": "elo-api-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "vars": {
+    "APP_ENV": "development",
+    "APP_TIMEZONE": "America/Sao_Paulo",
+    "MARKET_SYNC_ENABLED": "false"
+  },
+  // Rate limit distribuído do próprio Cloudflare (não é memória da instância).
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  "env": {
+    "staging": {
+      "name": "elo-api-staging",
+      "workers_dev": true,
+      "preview_urls": true,
+      "vars": {
+        "APP_ENV": "staging",
+        "APP_TIMEZONE": "America/Sao_Paulo",
+        // Previews/homologação nunca sincronizam mercado nem tocam produção.
+        "MARKET_SYNC_ENABLED": "false"
+      },
+      "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }],
+      "triggers": { "crons": [] }
+    },
+    "production": {
+      "name": "elo-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "APP_ENV": "production",
+        "APP_TIMEZONE": "America/Sao_Paulo",
+        "MARKET_SYNC_ENABLED": "true"
+      },
+      "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }],
+      // 10:00 UTC = 07:00 em São Paulo (UTC−3, sem horário de verão desde 2019).
+      "triggers": { "crons": ["0 10 * * *"] }
+    }
+  }
+}

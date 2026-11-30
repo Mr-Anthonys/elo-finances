@@ -1,0 +1,100 @@
+/* Extensões do design aprovado para fluxos que o protótipo não tinha
+   (auth real, onboarding, carregamento, erro, paginação, histórico).
+   Reutiliza os tokens de prototype.css (:root). */
+
+.skip-link{position:absolute;left:12px;top:-60px;z-index:200;background:var(--purple);color:#fff;padding:10px 14px;border-radius:9px;font-size:14px;text-decoration:none}
+.skip-link:focus{top:12px}
+
+/* Estados */
+.skeleton{background:linear-gradient(90deg,#f1eef7 0%,#f8f6fc 50%,#f1eef7 100%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:12px}
+.skeleton-line{height:14px;margin:10px 0}
+.skeleton-card{min-height:206px}
+@keyframes shimmer{to{background-position:-200% 0}}
+.state-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:42px 20px;color:#8b7895;font-size:14px;line-height:1.6}
+.state-box .icon{width:30px;height:30px;color:#c9badb}
+.state-box.error .icon{color:#d07a79}
+.state-box small{font-size:12px;color:#a596b0}
+.page-loading{min-height:60vh;display:flex;align-items:center;justify-content:center}
+
+/* Formulários */
+.field-error{font-size:12px!important;color:#b5545e!important;line-height:1.5}
+.field input[aria-invalid=true],.field select[aria-invalid=true],.field textarea[aria-invalid=true]{border-color:#e3a6aa;background-color:#fff8f8}
+.field .hint{font-size:12px;color:#9b87a5}
+.field-inline{display:flex;gap:10px;align-items:center}
+.checkbox{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#7e608e}
+.checkbox input{width:18px;height:18px;margin-top:2px;accent-color:var(--purple)}
+.form-section-title{grid-column:1/-1;font-size:13px;font-weight:600;color:#80648c;margin:6px 0 -4px;letter-spacing:.2px}
+.line-items{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.line-item{display:grid;grid-template-columns:1fr 150px 37px;gap:10px;align-items:end}
+.choice-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.choice-card{border:1px solid #e8dff0;border-radius:13px;padding:15px;text-align:left;background:#fff;color:#8b7895;font-size:13px;line-height:1.55}
+.choice-card strong{display:block;color:#6c5678;font-size:14px;margin-bottom:5px}
+.choice-card.chosen{border-color:#aa8ace;background:#f5effb;box-shadow:0 0 0 1px #aa8ace}
+.summary-box{background:#f7f4fc;border:1px solid #eee7f6;border-radius:12px;padding:14px 16px;font-size:13px;color:#8b7895;line-height:1.7}
+.summary-box b{color:#6c5678;font-weight:600}
+
+/* Tabelas e listas */
+.row-actions{display:inline-flex;gap:2px;align-items:center;justify-content:flex-end}
+.amount.reversed,.reversed-row td{text-decoration:line-through;opacity:.55}
+.pill.muted{background:#f2f0f5;color:#968ea2}
+.pill.info{background:#eef3fb;color:#7487a8}
+.pagination{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:13px;color:#8b7895;padding-top:10px}
+.pagination .button{min-height:35px;padding:7px 12px}
+.history-list{list-style:none;margin:0;padding:0}
+.history-list li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;color:#8b7895}
+.history-list li:last-child{border-bottom:0}
+.history-list b{color:#6c5678;font-weight:550}
+.data-used{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.data-used li{display:flex;justify-content:space-between;gap:12px;background:#f8f6fc;border-radius:9px;padding:10px 12px;font-size:13px;color:#8b7895}
+.data-used li b{color:#6c5678;font-weight:550;text-align:right}
+.data-used li small{display:block;font-size:11px;color:#a596b0;margin-top:3px}
+.why{font-size:13px;color:#8b7895;background:#fbf8f2;border:1px dashed #eadbc4;border-radius:10px;padding:12px 14px;line-height:1.6}
+
+/* Configurações */
+.settings-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.settings-tabs button{background:#fff;border:1px solid #e5daee;color:#8e7a9c;font-size:13px;padding:10px 15px;border-radius:9px}
+.settings-tabs button[aria-selected=true]{background:#ede5fa;color:#7a5f99;border-color:#e1d3f0}
+.compact-table td,.compact-table th{padding-top:11px;padding-bottom:11px}
+
+/* Auth/onboarding */
+.login-box form .button{width:100%;margin-top:23px}
+.login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
+.login-links a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}
+.auth-message{border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.7;margin-top:18px}
+.auth-message.ok{background:var(--green-soft);color:#2c7a64}
+.auth-message.err{background:var(--red-soft);color:#a84f50}
+.onboarding-box{max-width:520px}
+.onboarding-box .form-grid{margin-top:22px}
+.steps{display:flex;gap:6px;margin:4px 0 6px}
+.steps span{height:4px;flex:1;border-radius:4px;background:#ece6f6}
+.steps span.on{background:var(--purple)}
+
+/* Topbar: e-mail e modo demonstração */
+.demo-label.real span{background:#80bca5}
+
+/* Gráfico (Recharts) no visual do protótipo */
+.recharts-wrapper .recharts-cartesian-axis-tick-value{font-size:11px;fill:#b2a9bf;font-family:inherit}
+.recharts-tooltip-wrapper .chart-tooltip{display:block;position:static}
+.chart-area{height:206px}
+.legend-item[aria-pressed=false]{opacity:.4}
+
+/* Carteira 3D: gradientes com IDs únicos por instância */
+.wallet-art.paused,.donut.paused{animation-play-state:paused}
+
+@media(max-width:760px){
+  .choice-cards{grid-template-columns:1fr}
+  .line-item{grid-template-columns:1fr 110px 37px}
+  .pagination{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+
+/* NavLink renderiza <a>: mantém o visual dos botões do protótipo */
+a.nav-item,a.brand{text-decoration:none}
+
+/* Textos só para leitores de tela (position:absolute) dentro de tabelas roláveis
+   precisam de um ancestral posicionado, senão escapam do recorte e geram rolagem horizontal. */
+.table-wrapper{position:relative}
+
+/* Itens de grid podem encolher abaixo do conteúdo; valores longos cabem em 360px */
+.three-grid>*,.two-grid>*,.summary-grid>*{min-width:0}
+@media(max-width:380px){.mobile-stats .stat-card>strong{font-size:21px;letter-spacing:-.5px}.mobile-stats .stat-card{padding:17px}}

@@ -1,0 +1,218 @@
+name: Deploy produção
+
+# Push/merge em main → mesmas validações do CI → migrações → API → frontend → smoke.
+# Este workflow é o ÚNICO caminho de produção: os Workers NÃO devem estar
+# conectados ao "Workers Builds" (deploy por Git do Cloudflare).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serializa produção e nunca cancela uma migração em andamento.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Validações (CI)
+    uses: ./.github/workflows/ci.yml
+
+  urls:
+    name: Resolver URLs de produção
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    outputs:
+      api_url: ${{ steps.r.outputs.api_url }}
+      web_url: ${{ steps.r.outputs.web_url }}
+    steps:
+      - id: r
+        name: Usar variables PROD_*_URL ou derivar do subdomínio workers.dev da conta
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_VAR: ${{ vars.PROD_API_URL }}
+          WEB_VAR: ${{ vars.PROD_WEB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "${API_VAR}" ] && [ -n "${WEB_VAR}" ]; then
+            api="${API_VAR%/}"; web="${WEB_VAR%/}"
+          else
+            res=$(curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain")
+            sub=$(echo "$res" | jq -r ".result.subdomain // empty")
+            if [ -z "$sub" ]; then
+              echo "::error::Subdomínio workers.dev não encontrado. Ative em Cloudflare → Workers & Pages (ou defina PROD_API_URL e PROD_WEB_URL)."
+              echo "$res" | jq -c ".errors" || true
+              exit 1
+            fi
+            api="https://elo-api.${sub}.workers.dev"; web="https://elo-web.${sub}.workers.dev"
+          fi
+          echo "api_url=$api" >> "$GITHUB_OUTPUT"
+          echo "web_url=$web" >> "$GITHUB_OUTPUT"
+          echo "API: $api · Web: $web"
+
+  migrate:
+    name: Migrações Supabase (produção)
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PRODUCTION_PROJECT_REF }}
+      DB_PASSWORD: ${{ secrets.SUPABASE_PRODUCTION_DB_PASSWORD }}
+      SUPABASE_URL: ${{ vars.SUPABASE_PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.4.0
+
+      - name: Conferir o projeto de destino
+        run: |
+          set -euo pipefail
+          for v in SUPABASE_ACCESS_TOKEN PROJECT_REF DB_PASSWORD SUPABASE_URL; do
+            [ -n "${!v}" ] || { echo "::error::$v não configurado no ambiente production"; exit 1; }
+          done
+          # A URL pública de produção precisa pertencer ao MESMO projeto das migrações.
+          case "$SUPABASE_URL" in
+            "https://${PROJECT_REF}.supabase.co"*) echo "Projeto confirmado: $PROJECT_REF" ;;
+            *) echo "::error::SUPABASE_PRODUCTION_URL não corresponde ao project ref"; exit 1 ;;
+          esac
+
+      - name: Plano (dry-run) das migrações pendentes
+        run: supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --dry-run | tee /tmp/plan.txt
+
+      - name: Aplicar migrações
+        run: supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD"
+
+      - name: Registrar
+        run: |
+          echo "### Migrações" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/plan.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-api:
+    name: Publicar API (Worker elo-api)
+    needs: [migrate, urls]
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      API_URL: ${{ needs.urls.outputs.api_url }}
+      WEB_URL: ${{ needs.urls.outputs.web_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Deploy (cria o Worker na primeira vez)
+        working-directory: apps/api
+        run: |
+          pnpm exec wrangler deploy --env production \
+            --var "SUPABASE_URL:${{ vars.SUPABASE_PRODUCTION_URL }}" \
+            --var "SUPABASE_PUBLISHABLE_KEY:${{ vars.SUPABASE_PRODUCTION_PUBLISHABLE_KEY }}" \
+            --var "WEB_ORIGINS:${WEB_URL}" \
+            --message "deploy ${GITHUB_SHA::7}"
+
+      - name: Segredos do Worker (nunca impressos; publica nova versão)
+        working-directory: apps/api
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_PRODUCTION_SECRET_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          [ ${#CRON_SECRET} -ge 32 ] || { echo "::error::CRON_SECRET_PRODUCTION precisa de 32+ caracteres"; exit 1; }
+          umask 077
+          node -e 'process.stdout.write(JSON.stringify({SUPABASE_SECRET_KEY:process.env.SUPABASE_SECRET_KEY,CRON_SECRET:process.env.CRON_SECRET}))' > "$RUNNER_TEMP/secrets.json"
+          pnpm exec wrangler secret bulk "$RUNNER_TEMP/secrets.json" --env production
+          rm -f "$RUNNER_TEMP/secrets.json"
+
+      - name: Smoke — /health e rotas protegidas
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 20); do curl -sf "$API_URL/health" && break; sleep 3; done
+          curl -sf "$API_URL/health" | grep -q '"env":"production"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/v1/me")" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/internal/jobs/market-refresh")" = "401"
+          # CORS: a origem do frontend é aceita; outras não.
+          curl -s -o /dev/null -D - -X OPTIONS "$API_URL/api/v1/me" -H "Origin: $WEB_URL" -H 'Access-Control-Request-Method: GET' | grep -qi "access-control-allow-origin: $WEB_URL"
+          if curl -s -D - -o /dev/null -X OPTIONS "$API_URL/api/v1/me" -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -qi 'access-control-allow-origin'; then
+            echo "::error::CORS aceitou uma origem não autorizada"; exit 1
+          fi
+
+  deploy-web:
+    name: Publicar frontend (Worker elo-web)
+    needs: [deploy-api, urls]
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WEB_URL: ${{ needs.urls.outputs.web_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build com valores PÚBLICOS de produção
+        working-directory: apps/web
+        env:
+          VITE_APP_ENV: production
+          VITE_APP_URL: ${{ needs.urls.outputs.web_url }}
+          VITE_API_URL: ${{ needs.urls.outputs.api_url }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_PRODUCTION_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PRODUCTION_PUBLISHABLE_KEY }}
+          VITE_ENABLE_DEMO: 'false'
+        run: pnpm build
+
+      - name: Nenhum segredo no bundle (inclui os valores reais)
+        env:
+          FORBIDDEN_VALUES: ${{ secrets.SUPABASE_PRODUCTION_SECRET_KEY }},${{ secrets.CRON_SECRET_PRODUCTION }},${{ secrets.CLOUDFLARE_API_TOKEN }},${{ secrets.SUPABASE_PRODUCTION_DB_PASSWORD }}
+        run: node scripts/check-bundle-secrets.mjs apps/web/dist
+
+      - name: Deploy
+        working-directory: apps/web
+        run: pnpm exec wrangler deploy --env production --message "deploy ${GITHUB_SHA::7}"
+
+      - name: Smoke — SPA abre rotas diretas
+        run: |
+          set -euo pipefail
+          for p in / /carteira /salarios /entrar; do
+            for i in $(seq 1 10); do curl -sf "$WEB_URL$p" | grep -q '<div id="root">' && break; sleep 3; done
+            curl -sf "$WEB_URL$p" | grep -q '<div id="root">'
+          done
+
+      - name: Resumo
+        run: |
+          {
+            echo "### Produção publicada"
+            echo "- SHA: \`${GITHUB_SHA}\`"
+            echo "- Frontend: ${WEB_URL}"
+            echo "- API: ${{ needs.urls.outputs.api_url }}"
+            echo ""
+            echo "**Supabase → Authentication → URL Configuration:** Site URL = ${WEB_URL} · Redirect URLs = ${WEB_URL}/auth/callback e ${WEB_URL}/redefinir-senha"
+          } >> "$GITHUB_STEP_SUMMARY"
