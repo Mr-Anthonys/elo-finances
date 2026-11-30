@@ -148,12 +148,13 @@ jobs:
       - name: Smoke — /health e rotas protegidas
         run: |
           set -euo pipefail
-          for i in $(seq 1 20); do curl -sf "$API_URL/health" && break; sleep 3; done
-          curl -sf "$API_URL/health" | grep -q '"env":"production"'
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/v1/me")" = "401"
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/internal/jobs/market-refresh")" = "401"
+          # A gravação de segredos publica nova versão; espera a propagação antes de julgar.
+          retry() { for i in $(seq 1 20); do if eval "$1"; then return 0; fi; sleep 3; done; echo "::error::Falhou: $2"; return 1; }
+          retry 'curl -sf "$API_URL/health" | grep -q "\"env\":\"production\""' "/health em produção"
+          retry 'test "$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/api/v1/me")" = "401"' "/api/v1/me exige sessão"
+          retry 'test "$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/api/internal/jobs/market-refresh")" = "401"' "job exige CRON_SECRET"
           # CORS: a origem do frontend é aceita; outras não.
-          curl -s -o /dev/null -D - -X OPTIONS "$API_URL/api/v1/me" -H "Origin: $WEB_URL" -H 'Access-Control-Request-Method: GET' | grep -qi "access-control-allow-origin: $WEB_URL"
+          retry 'curl -s -o /dev/null -D - -X OPTIONS "$API_URL/api/v1/me" -H "Origin: $WEB_URL" -H "Access-Control-Request-Method: GET" | grep -qi "access-control-allow-origin: $WEB_URL"' "CORS da origem do frontend"
           if curl -s -D - -o /dev/null -X OPTIONS "$API_URL/api/v1/me" -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -qi 'access-control-allow-origin'; then
             echo "::error::CORS aceitou uma origem não autorizada"; exit 1
           fi
